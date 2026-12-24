@@ -19,6 +19,20 @@ The first command checks the connection to P1. Start the match when you see “W
 
 If you just want to play, leave off `--record local/versus.jsonl`. If you’re recording a few games, give each one a new filename.
 
+## Try the five bots on Hugging Face
+
+The [Hugging Face collection](https://huggingface.co/collections/msteele3/smash-rl-counterplay-6b2d8a7770350b9df5cc33e0) includes the demo bot and four experiments. I gave the experimental bots a six-frame delay (100 ms at 60 Hz) to see how well Mario could play with slightly outdated information.
+
+| Bot | How it plays |
+| --- | --- |
+| [Counterplay](https://huggingface.co/msteele3/smash-counterplay) | The demo bot included here. Mario reacts to the current frame with no added delay. |
+| [Residual](https://huggingface.co/msteele3/smash-counterplay-residual) | Uses residual networks trained to predict movement and choose attacks from delayed observations. |
+| [Pose](https://huggingface.co/msteele3/smash-counterplay-pose) | Estimates where both fighters are now and how fast they’re moving, then feeds those estimates to the original demo bot. |
+| [Tuned](https://huggingface.co/msteele3/smash-counterplay-tuned) | Builds on Pose with fine-tuned movement and attack networks. Mario also tracks his recent button presses to time his next inputs. |
+| [Readiness](https://huggingface.co/msteele3/smash-counterplay-readiness) | Adds a predictor to Residual that estimates when Mario can attack or shield again. |
+
+Each Hugging Face repo includes its own runner. Download the one you want and run `python -B -m bot verify` from its folder to test it without starting the game. The `--model` examples below use checkpoints you train here.
+
 ## Train a bot on your games
 
 The recording has both sides of the match. Since you were P2, use `--port 2` to train on your inputs. If you’re curious how it plays, put the bot on P1 and play against it.
