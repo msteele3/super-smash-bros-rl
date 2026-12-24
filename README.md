@@ -4,6 +4,35 @@ I trained a bot to play Super Smash Bros. Ultimate as Mario. I included the exac
 
 You can also record a few games against Mario and use those same games to train a bot to play like you!
 
+**Before you play:** You need a legal copy of Super Smash Bros. Ultimate **1.0.0** and access to a compatible emulator. I use Eden 0.2.1 on Windows. Live play also requires Skyline, the v121 recorder and a working libultimate controller bridge. See [setup](docs/setup.md). This repo includes the recorder source and bot. You supply the game and emulator.
+
+## Watch Mario play a level 9 CPU
+
+You can ask a coding agent to do this from a fresh checkout:
+
+> Open Eden in a visible window and run Counterplay Mario against a level 9 CPU using my configured offline setup. Follow the README, verify the CPU level and report the winner. A simulated test alone doesn’t count.
+
+**On a PC with menu automation**, check for an existing local launcher before opening a second Eden instance. On Windows the optional convention is `$env:LOCALAPPDATA\SmashRL\Play-Level9.ps1`. This is a machine-specific helper supplied by the PC owner. Inspect it first. If it’s trusted and the test profile is idle, run it from the repo root in PowerShell:
+
+```powershell
+& "$env:LOCALAPPDATA\SmashRL\Play-Level9.ps1" -Checkout (Get-Location).Path
+```
+
+The helper should open Eden, use this checkout’s bot and recorder, select the match, and verify the result and controller release. Let it finish before starting another game.
+
+**Without a launcher**, open Eden and launch your copy of Ultimate. Use the emulator’s mapped keyboard or controller to navigate the menus. The Python bot takes over during the match. From the [configured PowerShell window](docs/setup.md):
+
+1. Select one stock, no timer, no items and regular Battlefield. Set P1 to human Mario and P2 to a CPU. Pick Bowser and confirm the CPU badge reads **9**.
+2. At character select, run the commands below. Use a fresh recording filename for each match.
+
+```powershell
+python -m bot check --root "$root"
+python -m bot probe --root "$root" --port 1
+python -m bot play --root "$root" --port 1 --record local/cpu9.jsonl
+```
+
+3. When you see “Waiting for game 1,” start the match. Leave P1 alone. Watch for Mario to move and attack, then check the winner printed after the last stock. If setup is missing, report what’s missing instead of changing a personal profile.
+
 ## Which bot should I use?
 
 **For the strongest opponent, pick [Counterplay Mario (pass21)](https://huggingface.co/msteele3/smash-counterplay).** It’s the demo bot and the default here. Run `python -m bot play` as shown below without `--model`. With no added delay, it won **36 of 39 games (92.3%)** against level 9 CPUs.
