@@ -1,6 +1,7 @@
 # Source, documentation and the fixed Counterplay inference assets.
 *
 !/.gitignore
+!/LICENSE
 !/README.md
 !/THIRD_PARTY_NOTICES.md
 !/requirements.txt

@@ -81,3 +81,9 @@ Huge thanks to both projects for the inspiration!
 ## Motion labels
 
 I used the Smash Ultimate Research Group’s [param-labels](https://github.com/ultimate-research/param-labels) to match motion IDs in my recordings to names like `attack_air_b`. I’ve included their [MIT license](THIRD_PARTY_NOTICES.md#motion-labels).
+
+## License
+
+The [MIT License](LICENSE) covers the bot, recorder, training code and documentation. It also covers the Counterplay model weights (`.npz`) and the lookup tables I generated (`.json`) in [bot/counterplay](bot/counterplay).
+
+If you redistribute the motion labels, keep the [Smash Ultimate Research Group’s notice](THIRD_PARTY_NOTICES.md#motion-labels) with them.
