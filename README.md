@@ -4,6 +4,14 @@ I trained a bot to play Super Smash Bros. Ultimate as Mario. I included the exac
 
 You can also record a few games against Mario and use those same games to train a bot to play like you!
 
+## Which bot should I use?
+
+**For the strongest opponent, pick [Counterplay Mario (pass21)](https://huggingface.co/msteele3/smash-counterplay).** It’s the demo bot and the default here. Run `python -m bot play` as shown below without `--model`. With no added delay, it won **36 of 39 games (92.3%)** against level 9 CPUs.
+
+**If you want a 100 ms observation delay, pick [Tuned](https://huggingface.co/msteele3/smash-counterplay-tuned).** It posted the best result among the delayed bots, winning **31 of 41 games (75.6%)**. Use the runner in its Hugging Face repo.
+
+These results come from [separate CPU tests](#how-they-did-against-level-9-cpus). They don’t measure performance against human players.
+
 ## Play against Mario
 
 [Here’s how I connected the bot to Ultimate 1.0.0 on Windows.](docs/setup.md) Keep that PowerShell window open so you can use the same `$root` for the commands below.
