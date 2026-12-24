@@ -1,8 +1,9 @@
-"""Estimate the probability that a landed attack is the final move in a winning stock."""
+"""Estimate the chance that a hit takes the last stock."""
 
-from .paths import OUT
-from .networks import sigmoid
 import numpy as np
+
+from .networks import sigmoid
+from .paths import OUT
 
 
 def position(bd, ad, bx, by, ax, ay, facing, ground):

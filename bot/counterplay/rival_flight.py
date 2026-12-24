@@ -1,6 +1,7 @@
 """Predict a launched opponent's path from the three most recent observed positions."""
 
 from pathlib import Path
+
 import numpy as np
 
 TIME = (4, 6, 8, 10, 12, 14, 16, 18, 20, 22, 24)

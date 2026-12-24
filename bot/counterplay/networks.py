@@ -1,7 +1,8 @@
-"""Small temporal predictors with flattened causal taps, exported to NumPy for CPU inference."""
+"""Run the saved action and movement models in NumPy."""
+
+import numpy as np
 
 from .samples import ACTIONS
-import numpy as np
 
 
 def normalized(v, limit=3):

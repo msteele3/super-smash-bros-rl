@@ -1,10 +1,11 @@
-"""Physical button commitments. Only start follow-ups after the matching game state is observed."""
+"""Hold each input until the game registers the move or the move times out."""
 
 from collections import Counter
-import numpy as np
 from dataclasses import dataclass
-from .mario_combo import pad
 
+import numpy as np
+
+from .mario_combo import pad
 from .signals import mode
 
 
@@ -99,7 +100,6 @@ class Commit:
         if self.name == "air_hi" and self.need_jump:
             x = self.carry
         seen = bool(held & MASK[key])
-        motion = m["motion_name"] or ""
         status = m["status_name"] or ""
         actual = (
             (status != self.origin and status.startswith(ACTIVE))
@@ -294,7 +294,7 @@ class Motor:
         """Re-use the incumbent's inward and up-special commands, with an actual jump window."""
         x, y = m["position"][:2]
         inward = -sign(x)
-        vx, vy = m["speed"]
+        _vx, vy = m["speed"]
         ms = m["status_name"] or ""
         mm = m["motion_name"] or ""
         if ms.startswith("cliff"):
@@ -391,17 +391,20 @@ class RouteMotor(Motor):
             if k["damage"] < getattr(self, "lift_limit", 23.0) and abs(x) < 59:
                 self.throw_cmd = pad(0, 1.0)
                 return self.throw_cmd
-        if ms == "throw" and mm == "throw_hi" and m["animation"] >= 34 and abs(x) < 63:
-            # Full hop first. Pressing A together with X shortens the jump.
-            if (
-                abs(dx) < 16
-                and 17 < dy < 55
-                and (k.get("damage_reaction_frame") or 0) > 5
-            ):
-                if t - self.lift > 14:
-                    self.lift = t
-                    self.count["setup.up_throw"] += 1
-                return pad(sign(dx) * 0.36 if abs(dx) > 7 else 0, 0, ["X"])
+        # Jump first. Pressing A together with X shortens the jump.
+        if (
+            ms == "throw"
+            and mm == "throw_hi"
+            and m["animation"] >= 34
+            and abs(x) < 63
+            and abs(dx) < 16
+            and 17 < dy < 55
+            and (k.get("damage_reaction_frame") or 0) > 5
+        ):
+            if t - self.lift > 14:
+                self.lift = t
+                self.count["setup.up_throw"] += 1
+            return pad(sign(dx) * 0.36 if abs(dx) > 7 else 0, 0, ["X"])
         if t - self.lift < 14 and ms != "throw":
             if ms in ("jump_squat", "wait") and abs(x) < 64:
                 return pad(sign(dx) * 0.36 if abs(dx) > 7 else 0, 0, ["X"])

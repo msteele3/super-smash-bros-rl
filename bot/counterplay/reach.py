@@ -1,8 +1,7 @@
-"""Empirical swing trajectories from fit games. Evaluate near-future overlap with a returning Mario."""
+"""Estimate when an attack could hit Mario on his way back to the stage."""
 
 from .paths import OUT, read
 from .signals import CLASSES
-from functools import lru_cache
 
 
 class Reach:
@@ -14,7 +13,6 @@ class Reach:
             ].items()
         }
 
-    @lru_cache(maxsize=4096)
     def lookup(self, op, move, cat):
         rows = self.table.get(op + "/" + move) or self.table.get(op + "/" + cat)
         if rows:

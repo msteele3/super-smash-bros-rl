@@ -1,4 +1,4 @@
-"""Time a single shield edge to soften a tumble on Battlefield."""
+"""Press shield just before Mario hits the floor to break a fall."""
 
 from .motor import pad, sign
 

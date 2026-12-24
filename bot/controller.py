@@ -1,4 +1,4 @@
-"""File protocol for one libultimate port. Human input on other ports stays untouched."""
+"""Send inputs to one libultimate controller slot."""
 
 import json
 import time
@@ -26,7 +26,7 @@ class Controller:
         while self.marker.exists():
             if time.monotonic() >= deadline:
                 raise TimeoutError(
-                    f"No acknowledgement for port {self.index + 1}. Check libultimate and restart the game if input is stuck."
+                    f"P{self.index + 1} did not respond. Check the controller slot and libultimate. Restart the game if an input stays held."
                 )
             time.sleep(0.001)
 

@@ -1,4 +1,4 @@
-"""Build and verify the recorder locally. Optional --fetch retrieves pinned SDK inputs."""
+"""Build frame_map.nro. Use --fetch on the first build to get the header and linker script."""
 
 import hashlib
 import io
@@ -21,7 +21,7 @@ zig = [sys.executable, "-m", "ziglang"]
 
 def checked(data, digest):
     if hashlib.sha256(data).hexdigest() != digest:
-        raise ValueError("Unexpected SDK content")
+        raise ValueError("Build input failed its SHA-256 check.")
     return data
 
 
@@ -140,7 +140,7 @@ with (build / "probe.elf").open("rb") as stream:
             "fighter_command_read",
         )
     )
-    checked = set()
+    verified_handlers = set()
     for symbol in elf.get_section_by_name(".symtab").iter_symbols():
         name = next((n for n in expected if n in symbol.name), None)
         if name is None:
@@ -164,9 +164,9 @@ with (build / "probe.elf").open("rb") as stream:
                 and not start <= int(ins.op_str.lstrip("#"), 0) < start + size
             ):
                 raise ValueError(f"Unverified tail call in {name}")
-        checked.add(name)
-    if checked != expected:
-        raise ValueError(f"Missing inline geometry handlers: {expected - checked}")
+        verified_handlers.add(name)
+    if verified_handlers != expected:
+        raise ValueError(f"Missing recorder hooks: {expected - verified_handlers}")
     image = bytearray()
     segments = []
     for segment in elf.iter_segments():

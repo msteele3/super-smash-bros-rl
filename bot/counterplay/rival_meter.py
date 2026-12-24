@@ -1,4 +1,4 @@
-"""Defensive action against the Giga Bowser phase seen in the stock ruleset."""
+"""Avoid hits while Bowser is using his Final Smash."""
 
 from .motor import pad, sign
 

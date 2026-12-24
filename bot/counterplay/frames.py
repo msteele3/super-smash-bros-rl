@@ -1,7 +1,7 @@
-"""Project one fighter-end FMAP v121 packet onto pass21's actual inputs.
+"""Read one frame for Counterplay Mario.
 
-All offsets are byte positions in the recorder's file format (recorder/frame_map.cpp), never
-addresses in the emulator. Only the controlled fighter's own input fields are read.
+Offsets here refer to bytes in the recorder’s v121 file format.
+The policy uses movement from both fighters and controls from Mario.
 """
 
 import json
@@ -9,8 +9,8 @@ from functools import cache
 from pathlib import Path
 from struct import unpack_from
 
-
-from ..journal import HEADER, OBJECTS as PAYLOAD, MASK
+from ..journal import HEADER, MASK
+from ..journal import OBJECTS as PAYLOAD
 
 FMAP, VERSION = 0x50414D46, 121
 
@@ -55,15 +55,15 @@ def _scores(raw, ready):
             *award, sd = unpack_from("<8iI", raw, 488 + 36 * seat)
             require(sd <= 1 and sum(award) == kos, "Invalid KO awards.")
             board.append(
-                dict(
-                    entry=seat,
-                    rule_id=rule,
-                    remaining_stocks=stock,
-                    deaths=deaths,
-                    self_destructs=self_destructs,
-                    credited_kos=kos,
-                    ditto_slot=bool(clones & (1 << seat)),
-                )
+                {
+                    "entry": seat,
+                    "rule_id": rule,
+                    "remaining_stocks": stock,
+                    "deaths": deaths,
+                    "self_destructs": self_destructs,
+                    "credited_kos": kos,
+                    "ditto_slot": bool(clones & (1 << seat)),
+                }
             )
     return board
 
@@ -163,43 +163,43 @@ def _fighter(p, start, actor, vx, vy, shield, jumps, maximum, table, own_entry):
     available, total, _, _, _, reserved = unpack_from("<I5i", p, start + 912)
     require(not reserved and not available & ~7, "Bad hit status.")
     final = unpack_from("<I", p, start + 1304)[0]
-    b = dict(
-        entry=entry,
-        id=obj,
-        kind=kind,
-        kind_name=name,
-        status=status,
-        status_name=status_name,
-        motion=motion,
-        motion_name=table["motions"].get(motion),
-        position=[x, y],
-        speed=[vx, vy],
-        facing=lr,
-        damage=damage,
-        animation=anim,
-        animation_rate=rate,
-        shield_health=shield,
-        jumps_remaining=maximum - jumps if 0 <= jumps <= maximum else None,
-        situation=situation,
-        situation_name=table["situation"].get(situation),
-        sub_fighter=bool(identity & 2),
-        stopped=bool(stop),
-        passable_ground=bool(ground & 1 and ground & 2),
-        cancel_enabled=(timing & 96) == 96,
-        hit_stop_real_frame=hit if timing & 1 else None,
-        damage_reaction_frame=reaction if timing & 16 else None,
-        enabled_named_transition_terms=names,
-        transition_term_disagreements=bool(timing & 128 and disagree),
-        body_hit_state=dict(
-            total_status=total,
-            xlu_flag=bool(available & 2),
-            invincible_flag=bool(available & 4),
-        )
+    b = {
+        "entry": entry,
+        "id": obj,
+        "kind": kind,
+        "kind_name": name,
+        "status": status,
+        "status_name": status_name,
+        "motion": motion,
+        "motion_name": table["motions"].get(motion),
+        "position": [x, y],
+        "speed": [vx, vy],
+        "facing": lr,
+        "damage": damage,
+        "animation": anim,
+        "animation_rate": rate,
+        "shield_health": shield,
+        "jumps_remaining": maximum - jumps if 0 <= jumps <= maximum else None,
+        "situation": situation,
+        "situation_name": table["situation"].get(situation),
+        "sub_fighter": bool(identity & 2),
+        "stopped": bool(stop),
+        "passable_ground": bool(ground & 1 and ground & 2),
+        "cancel_enabled": (timing & 96) == 96,
+        "hit_stop_real_frame": hit if timing & 1 else None,
+        "damage_reaction_frame": reaction if timing & 16 else None,
+        "enabled_named_transition_terms": names,
+        "transition_term_disagreements": bool(timing & 128 and disagree),
+        "body_hit_state": {
+            "total_status": total,
+            "xlu_flag": bool(available & 2),
+            "invincible_flag": bool(available & 4),
+        }
         if available & 1
         else {},
-        final_smash={"available": bool(final & 16)} if final & 2 else {},
-        slots=[],
-    )
+        "final_smash": {"available": bool(final & 16)} if final & 2 else {},
+        "slots": [],
+    }
     if entry == own_entry and not identity & 2:
         valid, held = unpack_from("<II", p, start + 1008)
         if valid == 1:
@@ -208,13 +208,13 @@ def _fighter(p, start, actor, vx, vy, shield, jumps, maximum, table, own_entry):
             "<IBBHiiff", p, start + 1264
         )
         require(not zero and not valid & ~7, "Invalid tech state.")
-        b["tech_input"] = dict(
-            guard_trigger_count=age if valid & 1 else None,
-            trigger_frames=window if valid & 2 else None,
-            no_rapid_frames=rapid if valid & 2 else None,
-            invalid_speed=speed_limit if valid & 2 else None,
-            exclusion_flag=bool(valid & 4) if valid & 2 else None,
-        )
+        b["tech_input"] = {
+            "guard_trigger_count": age if valid & 1 else None,
+            "trigger_frames": window if valid & 2 else None,
+            "no_rapid_frames": rapid if valid & 2 else None,
+            "invalid_speed": speed_limit if valid & 2 else None,
+            "exclusion_flag": bool(valid & 4) if valid & 2 else None,
+        }
         if ground & 1:
             b["_bottom"] = (bx, by)
     return b
@@ -228,12 +228,12 @@ def _floors(raw, lines, xy):
         if flags & 8 and ax != bx and min(ax, bx) <= x <= max(ax, bx):
             height = ay + (by - ay) * ((x - ax) / (bx - ax))
             if height <= y:
-                hits.append(dict(y=height, distance=y - height))
+                hits.append({"y": height, "distance": y - height})
     return sorted(hits, key=lambda h: h["distance"])
 
 
 def decode(raw, *, own_entry=0):
-    """Decode observations for P1 or a read-only P2 reviewer. No opponent pad fields."""
+    """Decode both fighters and the controls for the selected port."""
     require(own_entry in (0, 1), "Choose a singles seat.")
     require(len(raw) >= PAYLOAD + 8, "Short fighter record.")
     magic, ver, size, flags, session, frame, timer, no, nb, nl = HEADER.unpack_from(raw)
@@ -249,21 +249,21 @@ def decode(raw, *, own_entry=0):
     stage = unpack_from("<i", raw, 80)[0]
     begin, collision = unpack_from("<QQ", raw, 96)
     end = unpack_from("<Q", raw, 120)[0]
-    row = dict(
-        session=session,
-        frame=frame,
-        ready=ready,
-        stage_id=stage,
-        remaining_frames=timer,
-        object_begin_count=begin,
-        collision_pass_count=collision,
-        fighter_end_count=end,
-        entry_scoreboard=_scores(raw, ready),
-        incomplete_flags=flags & ~1,
-        banks={},
-        article_owners={},
-        hitboxes=[],
-    )
+    row = {
+        "session": session,
+        "frame": frame,
+        "ready": ready,
+        "stage_id": stage,
+        "remaining_frames": timer,
+        "object_begin_count": begin,
+        "collision_pass_count": collision,
+        "fighter_end_count": end,
+        "entry_scoreboard": _scores(raw, ready),
+        "incomplete_flags": flags & ~1,
+        "banks": {},
+        "article_owners": {},
+        "hitboxes": [],
+    }
     if not ready:
         return row
     table = labels()
@@ -279,32 +279,32 @@ def decode(raw, *, own_entry=0):
         if category == 1:
             owner, _, _, valid = unpack_from("<IiiI", raw, o + 160)
             terrain = unpack_from("<I", raw, o + 584)[0]
-            row["article_owners"][obj] = dict(
-                category=1,
-                kind_name=table["article"].get(kind),
-                motion_name=table["motions"].get(a[8]),
-                position=list(a[9:11]),
-                animation=a[14],
-                speed=[vx, vy],
-                stopped=bool(a[18]),
-                team_owner_raw=owner if valid else None,
-                slots=[],
-                terrain_attached=(terrain & 3) == 3,
-            )
+            row["article_owners"][obj] = {
+                "category": 1,
+                "kind_name": table["article"].get(kind),
+                "motion_name": table["motions"].get(a[8]),
+                "position": list(a[9:11]),
+                "animation": a[14],
+                "speed": [vx, vy],
+                "stopped": bool(a[18]),
+                "team_owner_raw": owner if valid else None,
+                "slots": [],
+                "terrain_attached": (terrain & 3) == 3,
+            }
     for b in boxes:
         owner, slot = unpack_from("<II", raw, b)
         radius, power = unpack_from("<ff", raw, b + 24)
         fields = unpack_from("<3i3fQihH8BII", raw, b + 248)
         row["hitboxes"].append(
-            dict(
-                owner=owner,
-                power=power,
-                radius=radius,
-                attack_rules=dict(
-                    targets_fighters=bool(fields[9] & 1),
-                    flags=["reflector"] if fields[18] & 4 else [],
-                ),
-            )
+            {
+                "owner": owner,
+                "power": power,
+                "radius": radius,
+                "attack_rules": {
+                    "targets_fighters": bool(fields[9] & 1),
+                    "flags": ["reflector"] if fields[18] & 4 else [],
+                },
+            }
         )
         if owner in row["banks"]:
             row["banks"][owner]["slots"].append(slot)

@@ -1,7 +1,7 @@
-"""Conditional spacing and attack-initiation model learned from CPU-controlled Mario."""
+"""Estimate when CPU Mario would move in or attack."""
 
-from .paths import OUT
 from .networks import Runtime
+from .paths import OUT
 from .prior import softmax
 
 MODES = (

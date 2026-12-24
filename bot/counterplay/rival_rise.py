@@ -1,8 +1,9 @@
-"""A short, interruptible double-jump pursuit after a confirmed hit."""
+"""Follow a hit with a double jump while Mario can still reach the opponent."""
+
+import numpy as np
 
 from .motor import pad, sign
-from .rival_flight import Flight, TIME
-import numpy as np
+from .rival_flight import TIME, Flight
 
 
 def trajectories(net, b, history, base, side):

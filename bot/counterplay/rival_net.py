@@ -1,7 +1,9 @@
-"""Small residual correction of Combined's forecast with a shared CPU representation."""
+"""Adjust the movement forecast for the current opponent."""
 
 from pathlib import Path
+
 import numpy as np
+
 from .signals import CODES
 
 

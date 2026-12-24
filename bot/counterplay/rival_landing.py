@@ -1,4 +1,4 @@
-"""Keep a requested in-place tech neutral until ground contact, interruptible by danger."""
+"""Keep the stick centered for a tech in place unless Mario needs to dodge."""
 
 from .landing import Landing as Original
 from .motor import pad, sign

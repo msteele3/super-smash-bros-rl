@@ -1,11 +1,13 @@
-"""Opponent-aware branch for Combined. No second-player pad data or match identifiers."""
+"""Adjust Mario’s decisions as the opponent plays."""
 
-from pathlib import Path
 import json
+from pathlib import Path
+
 import numpy as np
-from .motor import pad, sign, guard, valid
-from .rival_reach import Reaction, snapshot, forecast_risk
+
+from .motor import guard, pad, sign, valid
 from .rival_habits import Habits
+from .rival_reach import Reaction, forecast_risk, snapshot
 
 
 class Rival:
@@ -66,11 +68,11 @@ class Rival:
             and not a["final"]
             and b["stun"] < 12
             and abs(b["y"] - a["y"]) < 22
+        ) and (
+            margin < 31.0 + 9.0 * self.likely * self.guide["zone"]
+            or (self.move.startswith(("attack_s4", "attack_dash")) and abs(dx) < 74.0)
         ):
-            if margin < 31.0 + 9.0 * self.likely * self.guide["zone"] or (
-                self.move.startswith(("attack_s4", "attack_dash")) and abs(dx) < 74.0
-            ):
-                self.allow_fire = False
+            self.allow_fire = False
 
     def mark(self, t, e, what, d, dy):
         if self.last < t - 7 or self.last_k != what:
@@ -93,10 +95,10 @@ class Rival:
             return y
         if abs(a["x"] - b["x"]) > 66 or abs(a["y"] - b["y"]) > 80:
             return y
-        q, arrival = self.reaction.predict(x, y, self.move, a, b, self.heavy)
+        q, _arrival = self.reaction.predict(x, y, self.move, a, b, self.heavy)
         e.count["rival.forecasts"] += 1
         y = y.copy()
-        # Bound changes to very strong warnings from Combined.
+        # Keep at least 65% of the original risk estimate at each horizon.
         y[10:15] = np.maximum(0.65 * y[10:15], q)
         return y
 
@@ -351,11 +353,10 @@ class Rival:
             and b["anim"] < 12
             and abs(dy) < 12
             and b["face"] == -side
-        ):
-            if d < 29 or d - toward * 6 < 26:
-                res = shield("tilt_cover", 4)
-                if res is not None:
-                    return res
+        ) and (d < 29 or d - toward * 6 < 26):
+            res = shield("tilt_cover", 4)
+            if res is not None:
+                return res
         if (
             ms == "guard_off"
             and flags & 4

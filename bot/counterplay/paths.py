@@ -1,7 +1,7 @@
-"""Inference resources are local to this package."""
+"""Locate the model files next to the policy."""
 
-from pathlib import Path
 import json
+from pathlib import Path
 
 OUT = Path(__file__).resolve().parent
 

@@ -1,4 +1,4 @@
-"""Causal, mirror-invariant features shared by replay and live policy. No opponent controller inputs."""
+"""Build the same fighter features during live play and replay."""
 
 TERMS = (
     "cont_attack",
@@ -19,8 +19,9 @@ TERMS = (
     "cont_attack_s3",
 )
 
-from functools import lru_cache
 from collections import deque
+from functools import lru_cache
+
 import numpy as np
 
 LAGS = (4, 11, 22)
@@ -247,39 +248,39 @@ def live_body(p, q, articles):
         if d < dist:
             dist = d
             proj = (u, v, *art["speed"])
-    return dict(
-        x=p["position"][0],
-        y=p["position"][1],
-        vx=p["speed"][0],
-        vy=p["speed"][1],
-        face=1 if p["facing"] >= 0 else -1,
-        dmg=p["damage"],
-        anim=p["animation"],
-        rate=p["animation_rate"],
-        shield=p["shield_health"] or 0,
-        jumps=p["jumps_remaining"] if p["jumps_remaining"] is not None else -1,
-        sit=p["situation"],
-        stop=p["stopped"],
-        hitstop=p.get("hit_stop_real_frame") or 0,
-        stun=p.get("damage_reaction_frame") or 0,
-        cancel=bool(p.get("cancel_enabled")),
-        through=bool(p.get("passable_ground")),
-        final=bool((p.get("final_smash") or {}).get("available")),
-        intangible=bool(
+    return {
+        "x": p["position"][0],
+        "y": p["position"][1],
+        "vx": p["speed"][0],
+        "vy": p["speed"][1],
+        "face": 1 if p["facing"] >= 0 else -1,
+        "dmg": p["damage"],
+        "anim": p["animation"],
+        "rate": p["animation_rate"],
+        "shield": p["shield_health"] or 0,
+        "jumps": p["jumps_remaining"] if p["jumps_remaining"] is not None else -1,
+        "sit": p["situation"],
+        "stop": p["stopped"],
+        "hitstop": p.get("hit_stop_real_frame") or 0,
+        "stun": p.get("damage_reaction_frame") or 0,
+        "cancel": bool(p.get("cancel_enabled")),
+        "through": bool(p.get("passable_ground")),
+        "final": bool((p.get("final_smash") or {}).get("available")),
+        "intangible": bool(
             body.get("total_status") in (1, 2)
             or body.get("xlu_flag")
             or body.get("invincible_flag")
         ),
-        boxes=len(p["slots"]),
-        linked=bool(p.get("capture_linked")),
-        terms=bits,
-        motion=p["motion"],
-        status=p["status"],
-        projx=proj[0],
-        projy=proj[1],
-        projvx=proj[2],
-        projvy=proj[3],
-    )
+        "boxes": len(p["slots"]),
+        "linked": bool(p.get("capture_linked")),
+        "terms": bits,
+        "motion": p["motion"],
+        "status": p["status"],
+        "projx": proj[0],
+        "projy": proj[1],
+        "projvx": proj[2],
+        "projvy": proj[3],
+    }
 
 
 class Window:

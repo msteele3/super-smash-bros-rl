@@ -1,8 +1,10 @@
-"""Project sampled Bowser attack shapes from the current motion and spacing only."""
+"""Estimate Bowser’s attack range from his animation and position."""
 
-from pathlib import Path
 import json
+from pathlib import Path
+
 import numpy as np
+
 from .rival_net import Caution, priorlog, sigmoid
 
 TIMES = (4, 8, 12, 18, 26)
@@ -33,7 +35,7 @@ def forecast_risk(zones, action, avatar):
         rate,
         stopped,
         stun,
-        platform,
+        _platform,
     ) = avatar
     future = zones.get(action)
     far = (80.0,) * 5
@@ -105,7 +107,24 @@ def snapshot(a, b):
 def features(zones, action, a, b):
     s = snapshot(a, b)
     sep, when = forecast_risk(zones, action, s)
-    x, y, dx, dy, vx, vy, ax, ay, face, mair, kair, anim, rate, stop, stun, through = s
+    (
+        x,
+        _y,
+        dx,
+        dy,
+        vx,
+        _vy,
+        ax,
+        _ay,
+        face,
+        mair,
+        kair,
+        _anim,
+        _rate,
+        _stop,
+        _stun,
+        through,
+    ) = s
     d = abs(dx)
     approach = (vx - ax) * (1 if dx > 0 else -1)
     side = action.startswith(("special_s_catch", "special_s_air_catch", "catch"))

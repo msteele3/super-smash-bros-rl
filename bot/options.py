@@ -1,4 +1,4 @@
-"""Controller options shared by the PPO selector and lightweight scouting worker."""
+"""Pick a tactical move and turn it into stick and button inputs."""
 
 import numpy as np
 

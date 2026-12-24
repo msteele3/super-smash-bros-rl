@@ -1,4 +1,4 @@
-"""Train and play with one policy file, optionally initialized from demonstrations."""
+"""Train a bot from recorded games or let it learn by playing."""
 
 import json
 from uuid import uuid4
@@ -34,7 +34,9 @@ def examples(path, index):
             if row.get("format") != FORMAT:
                 raise ValueError(f"Unknown demonstration format in {path}")
             if prev is not None and row["frame"] != prev["frame"] + 1:
-                raise ValueError("Nonconsecutive examples")
+                raise ValueError(
+                    f"Gap in the recording at frame {row['frame']} in {path}"
+                )
             if min(row["stocks"]) == 0:
                 if prev is None or stream.readline():
                     raise ValueError("Expected one complete match per file")
@@ -47,13 +49,12 @@ def examples(path, index):
                     bits = [float(bool(label["held"] & 1 << i)) for i in range(5)]
                     yield x, bits + label["stick"]
             prev = row
-    raise ValueError(f"Missing last stock in {path}")
+    raise ValueError(f"Recording ends before the last stock in {path}")
 
 
 def imitate(paths, port, epochs):
     net = base_model()
     opt = torch.optim.Adam(net.parameters(), lr=0.002)
-    seen = 0
     for epoch in range(epochs):
         seen = 0
         for path in paths:

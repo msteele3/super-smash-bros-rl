@@ -1,4 +1,4 @@
-"""Tactical policy, per-frame credit assignment and clipped PPO update."""
+"""Update the tactical policy after a complete game."""
 
 import numpy as np
 import torch

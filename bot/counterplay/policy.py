@@ -1,56 +1,57 @@
-"""Forecast-guided Mario controller with explicit state-dependent options and interruptible movement."""
+"""Choose Mario’s next move based on where both fighters are likely to be."""
 
-from .paths import OUT
 import random
-from .motor import sign, limit, guard, valid, RouteMotor, pad
-from .networks import Runtime
-from .signals import Window, CLASSES
-from .samples import AID
-from .reach import Reach
-from .prior import Prior
-from .awareness import Swings, Windows, missile
-from .rival_landing import Landing
-from .rival import Rival
-from .rival_grab import Catch
-from .rival_glide import Glide
-from .rival_rise import Rise
-from .rival_meter import Meter
 
-DEFAULTS = dict(
-    world=["temporal-391", "temporal-392", "temporal-393"],
-    actions=["current-391", "current-392", "current-393"],
-    danger=0.21,
-    guard_time=6,
-    guard_long=20,
-    grab_bonus=0.05,
-    smash_bonus=0.05,
-    air_bonus=0.05,
-    pace=1.0,
-    threshold=0.065,
-    initiative=1.0,
-    mix=0.04,
-    spacing=1.0,
-    keep_center=0.0,
-    fire=0.19,
-    anti_air=0.05,
-    risk=0.47,
-    diversity=0.065,
-    avoid_bait=0.0,
-    evade=True,
-    evade_net=0.49,
-    coach=0.112,
-    stale=0.18,
-    routes=True,
-    conversion=0.17,
-    windows=True,
-    drills=True,
-    volley=True,
-    fire_risk=0.10,
-    tech=True,
-    reach_limit=23.25,
-    fast_cape=True,
-    rhythm=False,
-)
+from .awareness import Swings, Windows, missile
+from .motor import RouteMotor, guard, limit, pad, sign, valid
+from .networks import Runtime
+from .paths import OUT
+from .prior import Prior
+from .reach import Reach
+from .rival import Rival
+from .rival_glide import Glide
+from .rival_grab import Catch
+from .rival_landing import Landing
+from .rival_meter import Meter
+from .rival_rise import Rise
+from .samples import AID
+from .signals import CLASSES, Window
+
+DEFAULTS = {
+    "world": ["temporal-391", "temporal-392", "temporal-393"],
+    "actions": ["current-391", "current-392", "current-393"],
+    "danger": 0.21,
+    "guard_time": 6,
+    "guard_long": 20,
+    "grab_bonus": 0.05,
+    "smash_bonus": 0.05,
+    "air_bonus": 0.05,
+    "pace": 1.0,
+    "threshold": 0.065,
+    "initiative": 1.0,
+    "mix": 0.04,
+    "spacing": 1.0,
+    "keep_center": 0.0,
+    "fire": 0.19,
+    "anti_air": 0.05,
+    "risk": 0.47,
+    "diversity": 0.065,
+    "avoid_bait": 0.0,
+    "evade": True,
+    "evade_net": 0.49,
+    "coach": 0.112,
+    "stale": 0.18,
+    "routes": True,
+    "conversion": 0.17,
+    "windows": True,
+    "drills": True,
+    "volley": True,
+    "fire_risk": 0.10,
+    "tech": True,
+    "reach_limit": 23.25,
+    "fast_cape": True,
+    "rhythm": False,
+}
 
 
 def mean_net(models, x):
@@ -373,7 +374,7 @@ class Agent:
         engine.count["forecasts"] += 1
         # Forecast target displacement, in coordinates oriented from Mario to the opponent.
         v = forecast[:10].reshape(5, 2)
-        dx4, dy4 = d + float(v[0, 0]) * 9.2, dy + float(v[0, 1]) * 9.2
+        dy4 = dy + float(v[0, 1]) * 9.2
         dx8, dy8 = d + float(v[1, 0]) * 16.4, dy + float(v[1, 1]) * 16.4
         dx12, dy12 = d + float(v[2, 0]) * 23.6, dy + float(v[2, 1]) * 23.6
         dx18, dy18 = d + float(v[3, 0]) * 34.4, dy + float(v[3, 1]) * 34.4
@@ -381,7 +382,6 @@ class Agent:
         risk26 = float(forecast[14])
         grab8 = float(forecast[21])
         guard8 = float(forecast[31])
-        free12 = float(forecast[47])
         danger = max(risk4, risk8, 0.68 * risk12)
         front = a["face"] == side
         punish = (
@@ -687,27 +687,28 @@ class Agent:
         attainable = ground or rising < c["reach_limit"]
         wait_dodge = future is not None and float(future[0, 1 if ground else 0]) > 0.42
         if (
-            chain
-            and dy > 7
-            and 0 < dy8 < 39
-            and rising < 26
-            and attainable
-            and abs(dx8) < 14
-            and d <= 17
-            and b["stun"] > 3
-            and not wait_dodge
+            (
+                chain
+                and dy > 7
+                and 0 < dy8 < 39
+                and rising < 26
+                and attainable
+                and abs(dx8) < 14
+                and d <= 17
+                and b["stun"] > 3
+                and not wait_dodge
+            )
+            and (ground and flags & 128 or not ground and flags & 2)
+            and (inside or d < 8)
         ):
-            if (ground and flags & 128 or not ground and flags & 2) and (
-                inside or d < 8
-            ):
-                return engine.start(
-                    "air_hi",
-                    t,
-                    m,
-                    side,
-                    "confirm",
-                    carry=0.48 if c["routes"] and dx8 > 10 else 0.0,
-                )
+            return engine.start(
+                "air_hi",
+                t,
+                m,
+                side,
+                "confirm",
+                carry=0.48 if c["routes"] and dx8 > 10 else 0.0,
+            )
         if not ground and x * side > 0 and abs(x) > 72 and y < 4:
             return pad(-sign(x))
         rhythm = self.cadence
@@ -752,38 +753,37 @@ class Agent:
             and front
             and not anticipate_cast
             and (abs(dy) < 10 or -31 < dy < 0)
+        ) and (
+            t - self.last_fire > 47
+            and abs(dx12) > 28
+            and abs(dx18) > 26
+            and risk18 < 0.14
+            and risk26 < c["fire_risk"]
         ):
-            if (
-                t - self.last_fire > 47
-                and abs(dx12) > 28
-                and abs(dx18) > 26
-                and risk18 < 0.14
-                and risk26 < c["fire_risk"]
-            ):
-                new_shot = self.neutral.prepare(
-                    t,
-                    self.episode_start,
-                    engine,
-                    a,
-                    b,
-                    m,
-                    side,
-                    d,
-                    dx12,
-                    dx18,
-                    danger,
-                    risk26,
-                    flags,
-                    imminent,
-                    anticipate_cast,
-                    chain,
-                    punish,
-                    in_guard,
-                    recovering,
-                )
-                if new_shot is not None:
-                    return new_shot
-                return engine.start("fire", t, m, side, "space")
+            new_shot = self.neutral.prepare(
+                t,
+                self.episode_start,
+                engine,
+                a,
+                b,
+                m,
+                side,
+                d,
+                dx12,
+                dx18,
+                danger,
+                risk26,
+                flags,
+                imminent,
+                anticipate_cast,
+                chain,
+                punish,
+                in_guard,
+                recovering,
+            )
+            if new_shot is not None:
+                return new_shot
+            return engine.start("fire", t, m, side, "space")
         if d > 53 and not recovering and dy < 18:
             return self.advance(t, m, k, a, b, side, ground, dx8, dy8, danger)
         scores = mean_net(self.anets, features)
@@ -1243,7 +1243,7 @@ class Agent:
         return pad(0.9 * side, buttons=["X"])
 
     def advance(self, t, m, k, a, b, side, ground, dx8, dy8, danger):
-        x, y = a["x"], a["y"]
+        x = a["x"]
         d = abs(b["x"] - x)
         if not ground:
             return self.drift(t, a, b)

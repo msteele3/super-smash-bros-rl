@@ -1,8 +1,8 @@
-"""Optional CPU-informed patience in neutral, plus two short situational commitments."""
+"""Use CPU Mario’s timing to decide when to wait or attack."""
 
-from .tempo import Tempo, MID
 from .closer import Closer
-from .motor import pad, valid, limit
+from .motor import limit, pad, valid
+from .tempo import MID, Tempo
 
 
 class Cadence:

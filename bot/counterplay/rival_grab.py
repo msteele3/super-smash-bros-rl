@@ -1,9 +1,11 @@
-"""A probability model for a legal short catch after a visible opening."""
+"""Estimate when Mario has time to grab the opponent."""
 
-from pathlib import Path
-import numpy as np
-from .samples import AID
 import json
+from pathlib import Path
+
+import numpy as np
+
+from .samples import AID
 
 
 def logit(x):

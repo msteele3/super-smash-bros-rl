@@ -146,6 +146,27 @@ class BotTest(unittest.TestCase):
         self.assertEqual(len(agent.act(row)), 3)
         self.assertIsNotNone(Agent(2, model, True).base)
 
+    def test_existing_output_stops_before_capture(self):
+        for args in (("record", "--out"), ("play", "--record"), ("train", "--out")):
+            with (
+                self.subTest(command=args[0]),
+                patch("sys.stderr", io.StringIO()) as err,
+            ):
+                with self.assertRaises(SystemExit) as stop:
+                    cli(*args, self.path, "--root", self.root)
+                self.assertEqual(stop.exception.code, 2)
+                self.assertIn("already exists", err.getvalue())
+                self.assertEqual(self.path.read_bytes(), game())
+                self.assertFalse((self.root / "frame-map.on").exists())
+                self.assertFalse(list(self.root.glob("control*")))
+
+    def test_empty_match_releases_controller(self):
+        controller = unittest.mock.Mock()
+        with self.assertRaisesRegex(ValueError, "Missing final scoreboard"):
+            drive([], Agent(1), controller)
+        controller.release.assert_called_once()
+        controller.send.assert_not_called()
+
     def test_no_clobber(self):
         marker = self.root / "frame-map.on"
         marker.touch()

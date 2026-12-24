@@ -1,8 +1,9 @@
-"""Contextual move prior from Mario CPU demonstrations, with no pad labels at inference."""
+"""Score moves that CPU Mario used in similar situations."""
 
-from .paths import OUT
 import numpy as np
+
 from .networks import Runtime
+from .paths import OUT
 
 
 def softmax(z):

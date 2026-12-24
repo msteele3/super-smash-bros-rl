@@ -1,12 +1,12 @@
 # Smash RL
 
-I trained a bot to play Super Smash Bros. Ultimate as Mario. If you want to play against him, I included the exact model I used in the demo so you don’t have to train anything yourself.
+I trained a bot to play Super Smash Bros. Ultimate as Mario. I included the exact model I used in the demo so you can play against him right away.
 
 You can also record a few games against Mario and use those same games to train a bot to play like you!
 
 ## Play against Mario
 
-[Here’s how I set up Ultimate 1.0.0 in Eden on Windows.](docs/setup.md) Keep that PowerShell window open so you can use the same `$root` for the commands below.
+[Here’s how I connected the bot to Ultimate 1.0.0 on Windows.](docs/setup.md) Keep that PowerShell window open so you can use the same `$root` for the commands below.
 
 I play on Battlefield with one stock, no items and no timer. At character select, **set both players to human**, put Mario on P1 and pick whoever you want on P2. The bot takes over P1 once the game starts.
 
@@ -15,7 +15,7 @@ python -m bot probe --root "$root" --port 1
 python -m bot play --root "$root" --port 1 --record local/versus.jsonl
 ```
 
-The first command checks the connection to P1. Once the second one prints “Waiting for game 1”, start the match.
+The first command checks the connection to P1. Start the match when you see “Waiting for game 1.”
 
 If you just want to play, leave off `--record local/versus.jsonl`. If you’re recording a few games, give each one a new filename.
 
@@ -38,7 +38,7 @@ python -m bot record --root "$root" --out local/game.jsonl
 
 ## Train against a CPU
 
-I also included the code to train Mario by having him play against a CPU. Set Mario to human on P1 and pick a CPU for P2. This runs five games and saves your model after each one. Start each game when the prompt comes up.
+Set Mario to human on P1 and pick a CPU for P2. This runs five games and saves your model after each one. Start each game when the prompt comes up.
 
 ```powershell
 python -m bot train --root "$root" --port 1 --games 5 --out local/policy.pt
@@ -64,7 +64,7 @@ I wrote a [Skyline plugin](recorder/frame_map.cpp) to record what’s happening 
 
 For [imitation learning](bot/agent.py), I take what was happening on one frame and pair it with the buttons you held and the position of your left stick on the next frame. For [reinforcement learning](bot/ppo.py), Mario picks from [a set of moves](bot/options.py) and gets rewarded for dealing damage and taking stocks.
 
-You can find the [recording format here](docs/data.md). Here’s how to pull the first complete game out of an existing v121 recording.
+You can find the [recording format here](docs/data.md). If you already have a v121 recording, this pulls out the first complete game.
 
 ```powershell
 python -m bot export path/to/frame-map.bin --out local/game2.jsonl

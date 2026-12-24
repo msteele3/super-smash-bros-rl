@@ -1,4 +1,4 @@
-"""Counterplay pass21, native fighter-end decisions for one Mario stock."""
+"""Run the demo Mario policy (pass21) on either port."""
 
 import secrets
 

@@ -1,9 +1,10 @@
-"""Read active projectiles, estimate swing timing and defer attacks during evasions."""
+"""Track projectiles and time attacks around dodges."""
 
-from .paths import OUT, read
-from .networks import Runtime, sigmoid
-from .reach import Reach
 import numpy as np
+
+from .networks import Runtime, sigmoid
+from .paths import OUT, read
+from .reach import Reach
 
 
 class Windows:

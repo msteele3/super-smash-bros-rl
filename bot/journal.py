@@ -1,4 +1,4 @@
-"""Minimal projection of native v121 fighter-end packets. No lookup tables required."""
+"""Read fighter state and scores from the recorder’s v121 frame log."""
 
 import math
 import struct
@@ -116,7 +116,7 @@ def packet(stream, observe=None):
     if struct.unpack_from("<Q", data, size - 8)[0] != frame ^ MASK:
         raise ValueError("Invalid frame trailer")
     if struct.unpack_from("<I", data, 128)[0]:
-        raise ValueError("Use the fighter-end journal, not a collision trace")
+        raise ValueError("Open frame-map.bin to read fighter updates.")
     valid, entries, rule, copies = struct.unpack_from("<4I", data, SCORE)
     (stage,) = struct.unpack_from("<i", data, 80)
     if not flags & 1:
@@ -159,17 +159,17 @@ def packet(stream, observe=None):
 def current(root):
     ref = (root / "current-run.bin").read_bytes()
     if len(ref) != 16:
-        raise ValueError("Recorder not registered. Enable continuous mode before boot.")
+        raise ValueError("Create continuous-journal.on and restart the game.")
     session, check = struct.unpack("<QQ", ref)
     folder = root / f"run-{session:016x}"
     if session ^ check != MASK or not (folder / "frame-map.registered").is_file():
-        raise ValueError("No registered continuous recorder for this boot")
+        raise ValueError("Check that the recorder loaded and created a new run folder.")
     return folder / "frame-map.bin"
 
 
 @contextmanager
 def capture(root):
-    """Own the capture marker for this session only. Never replay previous inputs."""
+    """Start at the end of the current file so earlier matches stay out of this one."""
     path = current(root)
     marker = root / "frame-map.on"
     with path.open("rb", buffering=0) as stream:
@@ -182,13 +182,13 @@ def capture(root):
 
 
 def match(stream, timeout=300, live=True, observe=None):
-    """One game. Include the terminal scoreboard even when the losing body is gone."""
+    """Read one game through the final score, even if the losing fighter disappears."""
     previous = None
     deadline = time.monotonic() + timeout
     while True:
         if live and time.monotonic() > deadline:
             raise TimeoutError(
-                "No new frames. Check the recorder, game and selected profile."
+                "Timed out waiting for the match. Check the game and the path in --root."
             )
         event = packet(stream, observe)
         if event is None:
@@ -221,7 +221,9 @@ def match(stream, timeout=300, live=True, observe=None):
                 raise ValueError("Inconsistent stock transition")
             if min(row["stocks"]) == 0:
                 if max(row["stocks"]) == 0:
-                    raise ValueError("Simultaneous KO is unsupported")
+                    raise ValueError(
+                        "Both fighters lost their last stock on the same frame."
+                    )
                 loser = row["stocks"].index(0)
                 if (
                     row["deaths"][loser] != previous[3][loser] + 1

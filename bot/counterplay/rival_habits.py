@@ -1,4 +1,4 @@
-"""Only the opponent's executed, visible motion contributes to the running estimate."""
+"""Track the moves the opponent actually used."""
 
 import math
 

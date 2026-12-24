@@ -1,4 +1,4 @@
-"""Hysteresis on discretionary airborne steering. Never delays a button or recovery."""
+"""Smooth steering in the air while keeping jumps and recovery responsive."""
 
 from .motor import pad, sign
 
