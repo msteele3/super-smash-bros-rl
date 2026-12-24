@@ -33,6 +33,21 @@ The [Hugging Face collection](https://huggingface.co/collections/msteele3/smash-
 
 Each Hugging Face repo includes its own runner. Download the one you want and run `python -B -m bot verify` from its folder to test it without starting the game. The `--model` examples below use checkpoints you train here.
 
+### How they did against level 9 CPUs
+
+I ran one-stock games on Battlefield with random items off. Each cell shows **wins / games**. Within each row, the bots faced the same opponents with the same policy seeds. I counted a matchup only if every bot in that test finished a verified game.
+
+| Test | Counterplay | Counterplay with 100 ms delay | Residual | Pose | Tuned | Readiness |
+| --- | ---: | ---: | ---: | ---: | ---: | ---: |
+| Delay comparison | **36/39** | 19/39 | 21/39 | — | — | — |
+| Pose pilot | — | 4/10 | — | 4/10 | — | — |
+| Tuned vs. Residual | — | 21/41 | 24/41 | — | **31/41** | — |
+| Readiness vs. Residual | — | 29/39 | 21/39 | — | — | 21/39 |
+
+The demo bot won **92%** of its games in the delay comparison. With the same 100 ms delay on all three bots, **Tuned won 76%** in its head-to-head test, seven more wins than Residual. Compare results within each row because the matchups and seeds varied between tests. A dash means the bot sat out that test.
+
+In a separate check, the demo bot went **10–0** against ten different level 9 CPUs, including Bowser, Pikachu and Captain Falcon.
+
 ## Train a bot on your games
 
 The recording has both sides of the match. Since you were P2, use `--port 2` to train on your inputs. If you’re curious how it plays, put the bot on P1 and play against it.
