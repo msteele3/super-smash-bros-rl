@@ -1,59 +1,73 @@
 # Smash RL
 
-Play local singles against a Mario bot, train it against a CPU, or record your own matches for imitation learning. The default opponent is the demo’s Counterplay Mario (pass21). Its trained inference weights are included. You choose the match in the game. The bot takes over its assigned controller during play and releases it at the last stock.
+I trained a bot to play Super Smash Bros. Ultimate as Mario. If you want to play against him, I included the exact model I used in the demo so you don’t have to train anything yourself.
 
-**Private review build.** Targets Ultimate 1.0.0, itemless Battlefield stock singles, two entries, and a local Skyline environment. Start with one stock, no timer and default controls. The recorder uses version-specific offsets. Other game versions are unsupported. The Windows smoke test used Eden 0.2.1 with a CPU opponent. Physical controller play still needs verification.
-
-## Get connected
-
-Follow [the setup guide](docs/setup.md) to build the recorder and check your ports. You need a working local game setup, Python 3.12, the recorder, and a compatible libultimate controller bridge for play and live training. Recording alone needs no controller bridge or PyTorch. Default play needs NumPy. Training and custom checkpoints also need PyTorch. Supply your own runtime and select fighters already available in your game.
-
-These PowerShell examples assume an activated Python environment, the repository root as the working directory and `$root` pointing at the active profile's `sdmc/libultimate` directory. Start each live command **before** starting its match. Wait for the prompt. Use fresh output filenames.
+You can also record a few games against Mario and use those same games to train a bot to play like you!
 
 ## Play against Mario
 
-For the demo setup, play on P2 and put Mario on P1 as a **human-controlled** fighter, with a second connected controller slot. Check that the port order matches the in-game player order. Then run
+[Here’s how I set up Ultimate 1.0.0 in Eden on Windows.](docs/setup.md) Keep that PowerShell window open so you can use the same `$root` for the commands below.
+
+I play on Battlefield with one stock, no items and no timer. At character select, **set both players to human**, put Mario on P1 and pick whoever you want on P2. The bot takes over P1 once the game starts.
 
 ```powershell
 python -m bot probe --root "$root" --port 1
 python -m bot play --root "$root" --port 1 --record local/versus.jsonl
 ```
 
-Omit `--record` to skip the JSONL export. Counterplay plays one stock with rhythm enabled and no added observation delay. It picks a fresh seed each run. Pass `--seed 7` for a repeatable policy seed. This does not seed the game. Use `--port 2` if Mario is on the second port.
+The first command checks the connection to P1. Once the second one prints “Waiting for game 1”, start the match.
 
-Use `--heuristic` for the simple starter or `--model local/policy.pt` for your own checkpoint. Training and imitation produce separate models and leave Counterplay unchanged.
+If you just want to play, leave off `--record local/versus.jsonl`. If you’re recording a few games, give each one a new filename.
 
-[Counterplay](bot/counterplay) reads native fighter-end packets for both fighters and controller feedback only for Mario. Its motion features group packet IDs by the decision rules that use them. The fitted reach and tactics parameters are aggregate estimates. The 14 NumPy archives contain only numeric inference arrays loaded with pickle disabled. Compact JSONL exports omit some native features and cannot reproduce full Counterplay inference.
+## Train a bot on your games
 
-## Record a demonstration and learn from it
-
-Play a human-vs-CPU or human-vs-human game. Both sides are captured. This command leaves both controllers alone.
+The recording has both sides of the match. Since you were P2, use `--port 2` to train on your inputs. If you’re curious how it plays, put the bot on P1 and play against it.
 
 ```powershell
-python -m bot record --root "$root" --out local/demo.jsonl
-python -m bot imitate local/demo.jsonl --port 1 --epochs 8 --out local/base.pt
-python -m bot play --root "$root" --port 2 --model local/base.pt
+python -m bot imitate local/versus.jsonl --port 2 --epochs 8 --out local/base.pt
+python -m bot play --root "$root" --port 1 --model local/base.pt
 ```
 
-Here P1 demonstrated the behavior and P2 will reproduce it. For several games pass multiple JSONL filenames after `imitate`, with the demonstrator on the same port in every file. A single game tests the pipeline. Learning a competent policy takes more varied data. For an existing uninterrupted v121 fighter-end journal, use `python -m bot export path/to/frame-map.bin --out local/demo2.jsonl` to extract its first complete match.
+You can pass in multiple games by listing the files after `imitate`. Just make sure you played on the same port in each game.
 
-## Train and resume
+If you want to record yourself playing a friend or a CPU, run this before you start the game. It records both players and leaves the controllers alone.
 
-Set P1 to a human-controlled Mario for the bot and P2 to an in-game CPU. Start each round yourself and wait for the next prompt before starting another. The trainer updates after each completed match and saves the latest policy and optimizer to the requested file.
+```powershell
+python -m bot record --root "$root" --out local/game.jsonl
+```
+
+## Train against a CPU
+
+I also included the code to train Mario by having him play against a CPU. Set Mario to human on P1 and pick a CPU for P2. This runs five games and saves your model after each one. Start each game when the prompt comes up.
 
 ```powershell
 python -m bot train --root "$root" --port 1 --games 5 --out local/policy.pt
-python -m bot train --root "$root" --port 1 --games 5 --model local/policy.pt --out local/next.pt
-python -m bot play --root "$root" --port 2 --model local/next.pt
 ```
 
-For imitation followed by reinforcement learning, start the first training command with `--model local/base.pt`. Change the match to two human slots for the final play command. Only load trusted checkpoints produced by this version.
+If you want to start with the bot you trained on your own games, add `--model local/base.pt` to that command. Here’s how to give it another five games.
+
+```powershell
+python -m bot train --root "$root" --port 1 --games 5 --model local/policy.pt --out local/next.pt
+```
+
+Switch P2 back to human when you’re ready to play against it.
+
+```powershell
+python -m bot play --root "$root" --port 1 --model local/next.pt
+```
+
+Your models are saved separately, so you can always go back to the demo bot (Counterplay pass21) by leaving off `--model`.
 
 ## How it works
 
-- [The C++ recorder](recorder/frame_map.cpp) observes fighter updates and collision events. [The reader](bot/journal.py) checks packet boundaries and session continuity and projects a small subset of each fighter-end packet. The native journal stays local.
-- [The controller](bot/controller.py) sends one port's button and stick state via files. No menu automation, profile cloning, emulator launching or save editing is required.
-- [Tactical options](bot/options.py) cover approach, attacks, shielding, ledge positioning and recovery. [PPO](bot/ppo.py) selects among legal options every ten native frames or when recovery eligibility changes. Rewards are +3 for an opponent stock lost, −3 for a stock lost, and 0.005 times damage dealt minus damage taken between stock changes.
-- [Imitation learning](bot/agent.py) pairs a state with the next frame's five mapped buttons and left stick. An imitation checkpoint drives the pad directly in play mode. During PPO it supplies the delegate action. Without a base, delegation gives neutral input. This standalone model format does not load earlier research checkpoints.
+I wrote a [Skyline plugin](recorder/frame_map.cpp) to record what’s happening in the game frame by frame. That’s how [Counterplay Mario](bot/counterplay) knows where you are, how fast you’re moving and what move you’re doing. He gets feedback on his own controller inputs, but he can’t see which buttons you’re pressing. Once he decides what to do, [this code](bot/controller.py) sends the buttons and stick positions to the game through libultimate.
 
-Run `python -m unittest discover -s tests -v` for simulated controller and training tests. Run `python -m bot --help` for the command list. See [recording format and sharing review](docs/data.md) before distributing any data or weights.
+For [imitation learning](bot/agent.py), I take what was happening on one frame and pair it with the buttons you held and the position of your left stick on the next frame. For [reinforcement learning](bot/ppo.py), Mario picks from [a set of moves](bot/options.py) and gets rewarded for dealing damage and taking stocks.
+
+You can find the [recording format here](docs/data.md). Here’s how to pull the first complete game out of an existing v121 recording.
+
+```powershell
+python -m bot export path/to/frame-map.bin --out local/game2.jsonl
+```
+
+Run `python -m bot play --help` for the other play options, including `--heuristic` and `--seed`. To run the tests, use `python -m unittest discover -s tests -v`.
