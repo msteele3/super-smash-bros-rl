@@ -71,3 +71,13 @@ python -m bot export path/to/frame-map.bin --out local/game2.jsonl
 ```
 
 Run `python -m bot play --help` for the other play options, including `--heuristic` and `--seed`. To run the tests, use `python -m unittest discover -s tests -v`.
+
+## Where I got the idea
+
+I saw how [Slippi AI](https://github.com/vladfi1/slippi-ai) learned to play Melee from [Project Slippi](https://slippi.gg/) replays. That got me wondering if I could record a bunch of my own games in Ultimate and play against myself.
+
+Huge thanks to both projects for the inspiration!
+
+## Motion labels
+
+I used the Smash Ultimate Research Group’s [param-labels](https://github.com/ultimate-research/param-labels) to match motion IDs in my recordings to names like `attack_air_b`. I’ve included their [MIT license](THIRD_PARTY_NOTICES.md#motion-labels).
