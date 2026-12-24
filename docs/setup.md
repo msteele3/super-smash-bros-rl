@@ -33,6 +33,24 @@ New-Item -ItemType File -Force -Path (Join-Path $root "continuous-journal.on") |
 
 If you open a new PowerShell window later, activate the environment again and set `$root` to the same path.
 
+## Automatic level 9 match on Windows
+
+This is a Windows-only shortcut for a **dedicated portable profile**. Use your own legal game copy and a working emulator. Complete the recorder and controller setup above once. You can use a mapped keyboard for setup. No separate menu scripts, private model downloads or physical controller are required for the automated match.
+
+1. With your test profile, start Ultimate offline once. Complete first-run prompts yourself. Use English menus, default controls, normal speed and windowed Eden with its menu and status bars visible. Keep the window visible and leave the controls alone during automation.
+2. Make the default local Smash rules one stock with no timer or items, regular stage selection and no stage hazards. Set P1 to human and P2 to CPU. The launcher advances through the default menus with A. It relies on your saved preset for items and timer. It checks the stage, opening stock count and fighters. Use the standard roster layout with Mario and Bowser available. Close Eden when ready.
+3. In the same PowerShell session as your agent, set `SMASH_EDEN` and `SMASH_GAME` as shown in the [README](../README.md#watch-mario-play-a-level-9-cpu). The agent must inherit those variables or know both paths. Alternatively run this from the repo root with your own paths.
+
+```powershell
+python -m bot.eden --eden 'D:\Eden\eden.exe' --game 'D:\Games\Ultimate.xci'
+```
+
+The launcher infers the bridge folder at `user\sdmc\libultimate` next to `eden.exe`. It accepts a playable XCI or NSP. Add `--check` to check paths and idle state without launching. Only a live run can verify that the plugins work. Add `--record local/match1.jsonl` to save a private match under a new name. The recorder itself also writes a local journal.
+
+The menu reader checks brightness patterns in the Eden window in memory. It sends P1 inputs through the bridge, including the Plus press to start. CPU level is read from the on-screen badge. Tested with Eden 0.2.1 and Ultimate 1.0.0 at an 853 × 533 client size. Other layouts, display scaling, unlock progress and slow frame rates can affect recognition. Use manual selection if the menu differs.
+
+Press Ctrl+C to interrupt. If an input fails to release, close the game before trying again. Never clear another session’s markers. If a crash leaves `smash-rl-launch.lock` in the bridge folder, remove only that file after confirming both Eden and the launcher have exited. The launcher leaves Eden open and the game can save its usual settings.
+
 ## Pick your fighter
 
 I use one stock on Battlefield, no items, no timer and default controls. Enable two controller slots. Give each slot its own controls so you can pick both fighters at character select.

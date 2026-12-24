@@ -12,15 +12,18 @@ You can ask a coding agent to do this from a fresh checkout:
 
 > Open Eden in a visible window and run Counterplay Mario against a level 9 CPU using my configured offline setup. Follow the README, verify the CPU level and report the winner. A simulated test alone doesn’t count.
 
-**On a PC with menu automation**, check for an existing local launcher before opening a second Eden instance. On Windows the optional convention is `$env:LOCALAPPDATA\SmashRL\Play-Level9.ps1`. This is a machine-specific helper supplied by the PC owner. Inspect it first. If it’s trusted and the test profile is idle, run it from the repo root in PowerShell:
+**Automatic launch on Windows.** The launcher and menu controls are in this repo. No physical controller is needed for this match. First follow [the one-time setup](docs/setup.md#automatic-level-9-match-on-windows) for a dedicated portable Eden profile. From the repo root with Python and NumPy ready, set these paths to your own files and close Eden.
 
 ```powershell
-& "$env:LOCALAPPDATA\SmashRL\Play-Level9.ps1" -Checkout (Get-Location).Path
+$env:SMASH_EDEN = 'D:\Eden\eden.exe'
+$env:SMASH_GAME = 'D:\Games\Ultimate.xci'
+python -m bot.eden --check
+python -m bot.eden
 ```
 
-The helper should open Eden, use this checkout’s bot and recorder, select the match, and verify the result and controller release. Let it finish before starting another game.
+If the agent already has both environment variables, skip the assignments. The first command checks the paths and idle state. The second opens Eden visibly, navigates to regular Battlefield, selects Mario and CPU Bowser, checks level 9 twice and plays one stock with the demo Counterplay model. Wait for the winner and P1 release message. Eden stays open. Keep this offline.
 
-**Without a launcher**, open Eden and launch your copy of Ultimate. Use the emulator’s mapped keyboard or controller to navigate the menus. The Python bot takes over during the match. From the [configured PowerShell window](docs/setup.md):
+**Manual fallback.** Open Eden and launch your copy of Ultimate. Use the emulator’s mapped keyboard or controller to navigate the menus. The Python bot takes over during the match. From the [configured PowerShell window](docs/setup.md):
 
 1. Select one stock, no timer, no items and regular Battlefield. Set P1 to human Mario and P2 to a CPU. Pick Bowser and confirm the CPU badge reads **9**.
 2. At character select, run the commands below. Use a fresh recording filename for each match.

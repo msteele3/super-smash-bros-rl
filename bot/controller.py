@@ -4,7 +4,17 @@ import json
 import time
 import uuid
 
-BUTTON = {"A": 1, "B": 2, "X": 4, "Y": 8, "L": 64, "R": 128, "ZL": 256, "ZR": 512}
+BUTTON = {
+    "PLUS": 1024,
+    "A": 1,
+    "B": 2,
+    "X": 4,
+    "Y": 8,
+    "L": 64,
+    "R": 128,
+    "ZL": 256,
+    "ZR": 512,
+}
 
 
 def pad(x=0.0, y=0.0, buttons=()):
