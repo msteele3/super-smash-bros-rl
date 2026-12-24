@@ -1,6 +1,6 @@
 # Recordings and release review
 
-All training and recording commands operate locally. There is no telemetry upload. The repository uses a source allowlist. Keep recordings and models in a separate local directory such as `local/`. Avoid force-adding runtime files.
+All training and recording commands operate locally. There is no telemetry upload. The repository uses an allowlist for source, documentation and the bundled Counterplay inference files. Keep recordings and models in a separate local directory such as `local/`. Avoid force-adding runtime files.
 
 ## What a recording contains
 

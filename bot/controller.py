@@ -34,7 +34,8 @@ class Controller:
         self.wait()
         if hold and self.last == action:
             return
-        x, y, buttons = action
+        x, y, buttons, *right = action
+        rx, ry = right or (0, 0)
         mask = sum(BUTTON[k] for k in set(buttons))
         state = {
             "id": str(uuid.uuid4()),
@@ -43,8 +44,8 @@ class Controller:
             "buttons": mask,
             "l_stick_x": int(x * 32768),
             "l_stick_y": int(y * 32768),
-            "r_stick_x": 0,
-            "r_stick_y": 0,
+            "r_stick_x": int(rx * 32768),
+            "r_stick_y": int(ry * 32768),
             "flags": 0,
             "l_trigger": 0,
             "r_trigger": 0,

@@ -90,7 +90,7 @@ def fighter(data, start):
     }
 
 
-def packet(stream):
+def packet(stream, observe=None):
     """Read a committed packet or rewind on a partial tail."""
     start = stream.tell()
     raw = stream.read(HEADER.size)
@@ -133,6 +133,8 @@ def packet(stream):
     if min(stocks) < 0:
         raise ValueError("Invalid stock counts")
     deaths = [struct.unpack_from("<i", data, SCORE + 20 + i * 16)[0] for i in (0, 1)]
+    if observe is not None and min(stocks):
+        observe(data)
     actors = {}
     for i in range(count):
         result = fighter(data, OBJECTS + i * STRIDE)
@@ -179,7 +181,7 @@ def capture(root):
             marker.unlink(missing_ok=True)
 
 
-def match(stream, timeout=300, live=True):
+def match(stream, timeout=300, live=True, observe=None):
     """One game. Include the terminal scoreboard even when the losing body is gone."""
     previous = None
     deadline = time.monotonic() + timeout
@@ -188,7 +190,7 @@ def match(stream, timeout=300, live=True):
             raise TimeoutError(
                 "No new frames. Check the recorder, game and selected profile."
             )
-        event = packet(stream)
+        event = packet(stream, observe)
         if event is None:
             if not live:
                 raise ValueError("No complete game with a last stock in this journal")

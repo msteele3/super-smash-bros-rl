@@ -39,7 +39,8 @@ def drive(rows, agent, controller):
             if not min(row["stocks"]):
                 print(f"Player {1 if row['stocks'][0] else 2} won")
                 continue
-            controller.send(action)
+            if action is not None:
+                controller.send(action)
         if min(row["stocks"]):
             raise ValueError("Missing final scoreboard")
     finally:
@@ -58,7 +59,7 @@ def command():
         ("record", "Record both sides of one live match, without driving a controller"),
         ("export", "Convert the first complete match in a continuous v121 journal"),
         ("imitate", "Train from one player's recorded actions"),
-        ("play", "Play against a starter bot or saved policy"),
+        ("play", "Play against Counterplay Mario or a saved policy"),
         ("train", "Learn with PPO during live singles matches"),
     ]:
         p = sub.add_parser(name, help=desc, description=desc)
@@ -86,9 +87,16 @@ def command():
                 default=1,
                 help="Bot or demonstration port (default 1)",
             )
-            p.add_argument("--seed", type=int, default=43)
+            p.add_argument("--seed", type=int, default=None if name == "play" else 43)
         if name in ("play", "train"):
-            p.add_argument("--model", type=Path, help="Existing trusted checkpoint")
+            group = p.add_mutually_exclusive_group()
+            if name == "play":
+                group.add_argument(
+                    "--heuristic",
+                    action="store_true",
+                    help="Use the simple rule-based starter instead of Counterplay",
+                )
+            group.add_argument("--model", type=Path, help="Existing trusted checkpoint")
         if name == "play":
             p.add_argument(
                 "--record", type=Path, help="Save both sides to a fresh JSONL file"
@@ -128,18 +136,25 @@ def command():
         with a.journal.open("rb") as f:
             record(match(f, live=False), a.out)
         return
-    if a.command != "record":
+    observe = None
+    if a.command == "play" and not a.model and not a.heuristic:
+        from .counterplay import Counterplay
+
+        agent = Counterplay(a.port, a.seed)
+        observe = agent.observe
+    elif a.command != "record":
         import torch
 
         from .agent import Agent, imitate
 
         torch.set_num_threads(1)
-        torch.manual_seed(a.seed)
+        torch.manual_seed(43 if a.seed is None else a.seed)
         if a.command == "imitate":
             Agent(a.port, base=imitate(a.recordings, a.port, a.epochs)).save(a.out)
             print("Saved", a.out)
             return
         agent = Agent(a.port, a.model, a.command == "train")
+    if a.command != "record":
         controller = Controller(a.root, a.port)
         controller.wait()
     for game in range(getattr(a, "games", 1)):
@@ -148,7 +163,7 @@ def command():
             flush=True,
         )
         with capture(a.root) as stream:
-            rows = match(stream, a.timeout)
+            rows = match(stream, a.timeout, observe=observe)
             if a.command == "record":
                 record(rows, a.out)
                 return

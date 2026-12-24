@@ -32,7 +32,7 @@ New-Item -ItemType File -Force -Path (Join-Path $root "continuous-journal.on") |
 
 5. Boot normally. Once the game has loaded, verify the selected profile with `python -m bot check --root "$root"`. This checks the registered file structure. An old registration can persist after shutdown. A fresh boot should create a new run directory. Keep `frame-map.on` absent until the command starts. The CLI owns this marker and removes it afterwards.
 6. Select two controllers in player order. For human vs bot, connect your physical controller to the human port. Assign a separate enabled slot to the bot, with an independent input mapping for menu selection. Don't set the bot slot to CPU. For training against the game CPU, only the opponent should be CPU. Verify that a human can navigate the menus on their own port.
-7. At character selection, run `python -m bot probe --root "$root" --port 2` if the bot is P2. This sends one neutral report to that port and waits for the bridge to acknowledge it. The CLI uses one-based player numbers. Bridge file indices start at zero. No other port is written.
+7. At character selection, run `python -m bot probe --root "$root" --port 1` for Counterplay Mario on P1 (use `--port 2` for P2). This sends one neutral report to that port and waits for the bridge to acknowledge it. The CLI uses one-based player numbers. Bridge file indices start at zero. No other port is written.
 8. Run the [play, record or train command](../README.md) and then start a regular itemless Battlefield singles game. Keep the emulator running at normal speed. Let it finish by stock loss. A timeout, simultaneous KO, discontinuity or missing final scoreboard aborts the update. A multi-game run still requires manual rematches.
 
 ## Troubleshooting

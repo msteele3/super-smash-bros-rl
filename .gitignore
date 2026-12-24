@@ -1,4 +1,4 @@
-# Only source and documentation belong in this repository.
+# Source, documentation and the fixed Counterplay inference assets.
 *
 !/.gitignore
 !/README.md
@@ -14,3 +14,26 @@
 !/recorder/*.inc
 !/recorder/*.py
 !/recorder/requirements.txt
+!/bot/counterplay/
+!/bot/counterplay/*.py
+!/bot/counterplay/models/
+!/bot/counterplay/features.json
+!/bot/counterplay/models/a-current-391.npz
+!/bot/counterplay/models/a-current-392.npz
+!/bot/counterplay/models/a-current-393.npz
+!/bot/counterplay/models/drill-reach.json
+!/bot/counterplay/models/e-window.npz
+!/bot/counterplay/models/k-finish.npz
+!/bot/counterplay/models/p-style.npz
+!/bot/counterplay/models/reach.json
+!/bot/counterplay/models/t-tempo.npz
+!/bot/counterplay/models/w-temporal-391.npz
+!/bot/counterplay/models/w-temporal-392.npz
+!/bot/counterplay/models/w-temporal-393.npz
+!/bot/counterplay/rival_fit.npz
+!/bot/counterplay/rival_grab.npz
+!/bot/counterplay/rival_path.npz
+!/bot/counterplay/rival_swing.json
+!/bot/counterplay/rival_tactics.json
+!/bot/counterplay/rival_thresholds.json
+!/bot/counterplay/rival_weights.npz

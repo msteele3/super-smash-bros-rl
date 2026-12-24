@@ -1,25 +1,29 @@
 # Smash RL
 
-Play local singles against a Mario bot, train it against a CPU, or record your own matches for imitation learning. The starter runs without a checkpoint. You choose the match in the game. The bot takes over its assigned controller during play and releases it at the last stock.
+Play local singles against a Mario bot, train it against a CPU, or record your own matches for imitation learning. The default opponent is the demo’s Counterplay Mario (pass21). Its trained inference weights are included. You choose the match in the game. The bot takes over its assigned controller during play and releases it at the last stock.
 
-**Private review build.** Targets Ultimate 1.0.0, itemless Battlefield stock singles, two entries, and a local Skyline environment. Start with one stock, no timer and default controls. The recorder uses version-specific offsets. Other game versions are unsupported. The native build and simulated end-to-end tests have passed. A live match with this distribution is still to be verified.
+**Private review build.** Targets Ultimate 1.0.0, itemless Battlefield stock singles, two entries, and a local Skyline environment. Start with one stock, no timer and default controls. The recorder uses version-specific offsets. Other game versions are unsupported. The Windows smoke test used Eden 0.2.1 with a CPU opponent. Physical controller play still needs verification.
 
 ## Get connected
 
-Follow [the setup guide](docs/setup.md) to build the recorder and check your ports. You need a working local game setup, Python 3.12, the recorder, and a compatible libultimate controller bridge for play and live training. Recording alone needs no controller bridge or PyTorch. This tree contains source and synthetic tests. Supply your own runtime and select fighters already available in your game.
+Follow [the setup guide](docs/setup.md) to build the recorder and check your ports. You need a working local game setup, Python 3.12, the recorder, and a compatible libultimate controller bridge for play and live training. Recording alone needs no controller bridge or PyTorch. Default play needs NumPy. Training and custom checkpoints also need PyTorch. Supply your own runtime and select fighters already available in your game.
 
 These PowerShell examples assume an activated Python environment, the repository root as the working directory and `$root` pointing at the active profile's `sdmc/libultimate` directory. Start each live command **before** starting its match. Wait for the prompt. Use fresh output filenames.
 
 ## Play against Mario
 
-Use your physical controller as P1. Put Mario on P2 as a **human-controlled** fighter, with a second connected controller slot. Check that the port order matches the in-game player order. Then run
+For the demo setup, play on P2 and put Mario on P1 as a **human-controlled** fighter, with a second connected controller slot. Check that the port order matches the in-game player order. Then run
 
 ```powershell
-python -m bot probe --root "$root" --port 2
-python -m bot play --root "$root" --port 2 --record local/versus.jsonl
+python -m bot probe --root "$root" --port 1
+python -m bot play --root "$root" --port 1 --record local/versus.jsonl
 ```
 
-Omit `--record` to skip the JSONL export. The starter uses position, speed, damage and airborne state to choose moves. It has no private model dependency. To play against a model you trained, add `--model local/policy.pt`.
+Omit `--record` to skip the JSONL export. Counterplay plays one stock with rhythm enabled and no added observation delay. It picks a fresh seed each run. Pass `--seed 7` for a repeatable policy seed. This does not seed the game. Use `--port 2` if Mario is on the second port.
+
+Use `--heuristic` for the simple starter or `--model local/policy.pt` for your own checkpoint. Training and imitation produce separate models and leave Counterplay unchanged.
+
+[Counterplay](bot/counterplay) reads native fighter-end packets for both fighters and controller feedback only for Mario. Its motion features group packet IDs by the decision rules that use them. The fitted reach and tactics parameters are aggregate estimates. The 14 NumPy archives contain only numeric inference arrays loaded with pickle disabled. Compact JSONL exports omit some native features and cannot reproduce full Counterplay inference.
 
 ## Record a demonstration and learn from it
 

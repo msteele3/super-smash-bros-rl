@@ -43,6 +43,7 @@ def raw(frame, terminal=False, ready=True):
     struct.pack_into("<i", data, 380, int(terminal))
     for i in range(count):
         offset = 776 + 2736 * i
+        struct.pack_into("<I", data, offset, 101 + i)
         struct.pack_into("<IIIii", data, offset + 4, i, 0, 0, i, 1)
         struct.pack_into("<fff", data, offset + 40, 12 * i, 0, 0)
         struct.pack_into("<ff", data, offset + 52, 1 - 2 * i, i * (frame - 1))
@@ -75,6 +76,46 @@ class BotTest(unittest.TestCase):
         )
         self.path = self.folder / "frame-map.bin"
         self.path.write_bytes(game())
+
+    def test_counterplay_native(self):
+        from bot.counterplay import Counterplay
+
+        a = Counterplay(1, 7)
+
+        def run(other):
+            a.reset()
+            actions = []
+            for i in range(1, 33):
+                data = bytearray(raw(i))
+                struct.pack_into("<I", data, 776 + 2736 + 1012, other)
+                _, _, row = journal.packet(io.BytesIO(data), a.observe)
+                self.assertNotIn("control", a.current["banks"][102])
+                actions.append(a.act(row))
+            return actions
+
+        self.assertEqual(run(0), run(31))
+        self.assertIsNone(a.act({"stocks": [1, 0]}))
+        b = Counterplay(2, 7)
+        b.reset()
+        data = bytearray(raw(1))
+        _, _, row = journal.packet(io.BytesIO(data), b.observe)
+        with self.assertRaisesRegex(ValueError, "Mario"):
+            b.act(row)
+        struct.pack_into("<I", data, 776 + 2736 + 4, 0)
+        _, _, row = journal.packet(io.BytesIO(data), b.observe)
+        self.assertNotIn("control", b.current["banks"][101])
+        self.assertEqual(len(b.act(row)), 5)
+
+    def test_counterplay_weights(self):
+        import numpy as np
+
+        files = list((Path(journal.__file__).parent / "counterplay").rglob("*.npz"))
+        self.assertEqual(len(files), 14)
+        for path in files:
+            with np.load(path, allow_pickle=False) as model:
+                for value in model.values():
+                    self.assertIn(value.dtype.kind, "biuf")
+                    self.assertTrue(np.isfinite(value).all())
 
     def test_partial_packet_and_validation(self):
         f = io.BytesIO(raw(1)[:-2])
@@ -154,7 +195,14 @@ class BotTest(unittest.TestCase):
             self.assertFalse(list(self.root.glob("control*")))
             cli("probe", "--root", self.root, "--port", 2)
             self.assertEqual(events.pop()["buttons"], 0)
-            run("play", "--port", 2, "--record", self.root / "versus.jsonl")
+            run(
+                "play",
+                "--port",
+                2,
+                "--heuristic",
+                "--record",
+                self.root / "versus.jsonl",
+            )
             self.assertEqual(len(list(examples(self.root / "versus.jsonl", 0))), 29)
             self.assertTrue(any(v["buttons"] for v in events))
             model = self.root / "policy.pt"
