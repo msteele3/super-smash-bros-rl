@@ -108,20 +108,41 @@ In a separate check, the demo bot went **10–0** against ten different level 9 
 
 I published [the training examples and compact game states](https://huggingface.co/datasets/msteele3/smash-counterplay-data) from 8,240 automated matches. You can train the six core movement and attack predictors without a game or emulator. These are the predictors used by the demo bot. They work alongside other models and hand-written rules.
 
+### Train on an NVIDIA GPU on Windows
+
+Start in the repo root in PowerShell. You need [uv](https://docs.astral.sh/uv/getting-started/installation/) and an NVIDIA driver compatible with CUDA 13.0 for this example. Run `nvidia-smi` first. If your driver supports an older CUDA version, choose a compatible [PyTorch CUDA build](https://pytorch.org/get-started/locally/) before continuing. Use a fresh environment to avoid picking up a CPU-only installation.
+
+```powershell
+nvidia-smi
+uv venv --python 3.12 .venv-gpu
+$env:Path = (Resolve-Path .\.venv-gpu\Scripts).Path + ";" + $env:Path
+uv pip install --python .\.venv-gpu\Scripts\python.exe --torch-backend cu130 "torch==2.14.1+cu130" -r requirements.txt "huggingface_hub>=1,<3"
+python -c "import torch; print(torch.__version__, torch.version.cuda); assert torch.cuda.is_available(), 'CUDA unavailable'; print(torch.cuda.get_device_name(0)); assert (torch.ones(4,device='cuda') @ torch.ones(4,device='cuda')).item()==4"
+```
+
+Check that the last command prints your GPU name and succeeds. A `+cpu` build or a CUDA version of `None` means Python is using CPU-only PyTorch. Stop and check the interpreter and installation before training. If you reopen PowerShell, repeat the PATH line so both `python` and the `hf` downloader come from this environment.
+
+Run the short check first, then train all six networks. The explicit `--device cuda` prevents silent fallback to CPU. Use new output directories on each run.
+
+```powershell
+python -m bot.train_predictors --download --device cuda --smoke --out local/gpu-smoke
+python -m bot.train_predictors --download --device cuda --out local/gpu-full
+Get-Content .\local\gpu-full\training.json
+```
+
+The smoke test uses one training shard and one development shard. The full run downloads all fit and development tensors (about 252 MB), verifies checksums, then trains three movement and three attack networks. Look for `"device": "cuda"`, `"smoke": false`, six completed runs and six NPZ files. If GPU memory runs out, free up GPU memory and retry in a new directory. You can also train one task at a time with `--task world` or `--task attack`.
+
+### Train on CPU
+
 From the repo root in a Python 3.12 environment, try a small CPU run first.
 
 ```sh
 python -m pip install -r requirements.txt "huggingface_hub>=1,<3"
 python -m bot.train_predictors --download --smoke --device cpu --out local/smoke
+python -m bot.train_predictors --download --device cpu --out local/predictors
 ```
 
-For the full six-network training run, use a new output directory.
-
-```sh
-python -m bot.train_predictors --download --out local/predictors
-```
-
-The [trainer](bot/train_predictors.py) downloads the fit and development tensors, verifies their checksums and uses CUDA when available. It leaves the bundled models unchanged. For the compact states, split definitions and checkpoint format, see [training data](docs/data.md#public-counterplay-data).
+The [trainer](bot/train_predictors.py) exports individual prediction networks and leaves the bundled models unchanged. The NPZ files are components of Counterplay. They cannot be passed to the imitation and PPO `--model` option as a complete playable bot. For the compact states, split definitions and checkpoint format, see [training data](docs/data.md#public-counterplay-data).
 
 ## Train a bot on your games
 
