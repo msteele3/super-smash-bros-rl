@@ -104,6 +104,25 @@ The demo bot won **92%** of its games in the delay comparison. With the same 100
 
 In a separate check, the demo bot went **10–0** against ten different level 9 CPUs, including Bowser, Pikachu and Captain Falcon.
 
+## Retrain Counterplay from the public dataset
+
+I published [the training examples and compact game states](https://huggingface.co/datasets/msteele3/smash-counterplay-data) from 8,240 automated matches. You can train the six core movement and attack predictors without a game or emulator. These are the predictors used by the demo bot. They work alongside other models and hand-written rules.
+
+From the repo root in a Python 3.12 environment, try a small CPU run first.
+
+```sh
+python -m pip install -r requirements.txt "huggingface_hub>=1,<3"
+python -m bot.train_predictors --download --smoke --device cpu --out local/smoke
+```
+
+For the full six-network training run, use a new output directory.
+
+```sh
+python -m bot.train_predictors --download --out local/predictors
+```
+
+The [trainer](bot/train_predictors.py) downloads the fit and development tensors, verifies their checksums and uses CUDA when available. It leaves the bundled models unchanged. For the compact states, split definitions and checkpoint format, see [training data](docs/data.md#public-counterplay-data).
+
 ## Train a bot on your games
 
 The recording has both sides of the match. Since you were P2, use `--port 2` to train on your inputs. If you’re curious how it plays, put the bot on P1 and play against it.

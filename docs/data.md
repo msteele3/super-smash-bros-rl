@@ -46,3 +46,39 @@ The [Counterplay reader](../bot/counterplay/frames.py) uses more detail than the
 ## Sharing a game
 
 Recordings stay on your machine. I keep mine under `local/`, which Git ignores. If you want to share one, check with the other player first and look through the exported fields. For a collection of games, keep track of who played, how you got each recording and what you have permission to share.
+
+## Public Counterplay data
+
+The [dataset card](https://huggingface.co/datasets/msteele3/smash-counterplay-data) documents two views of the same games. The 274 MB tensor collection contains the supervised examples used by the core movement and move-outcome predictors, plus held-out examples. The 741 MB compact collection contains 24,461,025 paired simulation ticks from 8,240 automated games. It excludes the terminal scoreboard tick. Both collections use the same remapped integer IDs. Original paths and session names stay private.
+
+### Train or experiment offline
+
+The [README](../README.md#retrain-counterplay-from-the-public-dataset) shows how to start. The trainer uses the same input layout, hidden layers (192, 192, 96), weighted objectives, AdamW and one-cycle schedule as the original. By default it fits seeds 391, 392 and 393 for 23 movement epochs and 32 attack epochs. Each run saves the epoch with the lowest weighted development loss. It checks the exported arrays against PyTorch using the playable NumPy runtime. Hardware and library versions can change the result.
+
+- `--smoke` trains both tasks on one shard per split for one epoch with one seed. Use this to check installation, not to measure performance.
+- `--task attack --seeds 391 --epochs 2` runs a shorter experiment. The other task names are `world` and `both`.
+- `--data PATH` selects the dataset directory. Omit `--download` for local-only use. Use the same dataset revision as the trainer. The full run keeps one task in memory at a time. Try `--device cpu` if GPU memory is limited.
+- `training.json` records the dataset revision, device, row counts, development history and selected epochs. Output files use the numeric NPZ layout of the bundled predictors. They are components, so the imitation and PPO `--model` option cannot load them as standalone policies.
+
+The trainer uses 6,540 fit games and 790 development games. Leave the 567 test games and 293 transfer games untouched until final evaluation. Do not use the 50 reserved exhibitions as an independent benchmark because some share sessions with the other splits. Never include outcome metadata or future targets in the input. The public data does not include the human-opponent study or every auxiliary model's training examples.
+
+### Inspect compact games
+
+Use the Hugging Face CLI installed above. For the full compact collection, replace both filenames with `--include "states/*.npz" --include "manifest.json"` after the options.
+
+```sh
+hf download msteele3/smash-counterplay-data manifest.json states/fit-000.npz --repo-type dataset --local-dir local/states
+```
+
+```python
+import numpy as np
+
+with np.load("local/states/states/fit-000.npz", allow_pickle=False) as shard:
+    games, offsets, state = shard["games"], shard["offsets"], shard["state"]
+    for game, start, end in zip(games, offsets[:-1], offsets[1:], strict=True):
+        game_id, session, opponent, exhibition, p1_win, receipt = game
+        mario = state[start:end, 0]
+        print(game_id, len(mario), mario["dmg"].max())
+```
+
+Game IDs join the two views even when shard filenames differ. The original game records remain private. The compact arrays support new offline analyses but omit information needed to replay a native session. MIT covers the original compilation and annotations as described on the dataset card.
