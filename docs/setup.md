@@ -39,7 +39,7 @@ This is a Windows-only shortcut for a **dedicated portable profile**. Use your o
 
 1. With your test profile, start Ultimate offline once. Complete first-run prompts yourself. Use English menus, default controls, normal speed and windowed Eden with its menu and status bars visible. Keep the window visible and leave the controls alone during automation.
 2. Make the default local Smash rules one stock with no timer or items, regular stage selection and no stage hazards. Set P1 to human and P2 to CPU. The launcher advances through the default menus with A. It relies on your saved preset for items and timer. It checks the stage, opening stock count and fighters. Use the standard roster layout with Mario and Bowser available. Close Eden when ready.
-3. In the same PowerShell session as your agent, set `SMASH_EDEN` and `SMASH_GAME` as shown in the [README](../README.md#watch-mario-play-a-level-9-cpu). The agent must inherit those variables or know both paths. Alternatively run this from the repo root with your own paths.
+3. For direct launch, in the same PowerShell session as your agent, set `SMASH_EDEN` and `SMASH_GAME` as shown in the [README](../README.md#watch-mario-play-a-level-9-cpu). The agent must inherit those variables or know both paths. Alternatively run this from the repo root with your own paths.
 
 ```powershell
 python -m bot.eden --eden 'D:\Eden\eden.exe' --game 'D:\Games\Ultimate.xci'
@@ -49,7 +49,23 @@ The launcher infers the bridge folder at `user\sdmc\libultimate` next to `eden.e
 
 The menu reader checks brightness patterns in the Eden window in memory. It sends P1 inputs through the bridge, including the Plus press to start. CPU level is read from the on-screen badge. Tested with Eden 0.2.1 and Ultimate 1.0.0 at an 853 × 533 client size. Other layouts, display scaling, unlock progress and slow frame rates can affect recognition. Use manual selection if the menu differs.
 
-Press Ctrl+C to interrupt. If an input fails to release, close the game before trying again. Never clear another session’s markers. If a crash leaves `smash-rl-launch.lock` in the bridge folder, remove only that file after confirming both Eden and the launcher have exited. The launcher leaves Eden open and the game can save its usual settings.
+Press Ctrl+C to interrupt. If an input fails to release, close the game before trying again. Never clear another session’s markers. If a crash leaves `smash-rl-launch.lock` in the bridge folder, remove only that file after confirming both Eden and the launcher have exited. Direct launch leaves Eden open and the game can save its usual settings.
+
+### Save a dedicated test profile for fresh agents
+
+Use this optional mode only with an idle portable test installation. It requires a separate, already configured test NAND (Eden’s system and user storage) outside the portable user folder, with the rules and roster above. Game progress can persist there. Never use a personal save directory for this. The launcher does not provision storage, copy keys or change unlocks.
+
+Build the recorder first. In your portable test installation, the global speed limit must be enabled at 100% and the storage setting in `qt-config.ini` must explicitly point at the portable `user/nand` directory. The standard Skyline plugins folder must contain `liblibultimate_plugin.nro` and `libnn_hid_hook.nro`. With Eden closed, substitute your own paths and run once.
+
+```powershell
+python -m bot.eden --save-profile --eden 'D:\Eden\eden.exe' --game 'D:\Games\Ultimate.xci' --test-nand 'D:\TestStorage'
+```
+
+The command checks the configuration and creates `%LOCALAPPDATA%\SmashRL\eden.json` containing only those three absolute paths. Keep it private. Use only a file you trust since it identifies an executable. To change paths, move the old JSON aside and register again. An agent can now use the [README commands](../README.md#watch-mario-play-a-level-9-cpu) from any fresh checkout without looking through your other projects.
+
+`--profile --check` only inspects the setup. `--profile` temporarily selects test storage, installs this checkout’s recorder, normalizes any per-game speed override and pauses known empty recorder flags. It refuses pending inputs, held controls, unknown flags and an existing Eden process. It checks P2, requests shutdown of the Eden process it launched and restores the settings, recorder, P1 file and flags. Keep the terminal open until restoration finishes. Journals remain local.
+
+If a crash leaves `user/smash-rl-restore`, stop and close Eden. The folder mirrors the original files relative to `user`. Review and restore them before moving that backup aside. A file created during the run may have no original in the backup. Check the recorder and P1 file before restarting. Never delete a live session’s lock.
 
 ## Pick your fighter
 

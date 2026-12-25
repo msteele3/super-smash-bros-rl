@@ -8,11 +8,29 @@ You can also record a few games against Mario and use those same games to train 
 
 ## Watch Mario play a level 9 CPU
 
-You can ask a coding agent to do this from a fresh checkout:
+Give a fresh coding agent this prompt with the public repo link.
 
-> Open Eden in a visible window and run Counterplay Mario against a level 9 CPU using my configured offline setup. Follow the README, verify the CPU level and report the winner. A simulated test alone doesn’t count.
+> Clone the public repo, open Eden visibly and run Counterplay Mario against a level 9 CPU. Use only the repo instructions and my configured offline setup. Verify the level, result and controller release.
 
-**Automatic launch on Windows.** The launcher and menu controls are in this repo. No physical controller is needed for this match. First follow [the one-time setup](docs/setup.md#automatic-level-9-match-on-windows) for a dedicated portable Eden profile. From the repo root with Python and NumPy ready, set these paths to your own files and close Eden.
+**On a Windows PC with a saved test profile**, use the following commands from a fresh checkout. The profile is a local list of paths. All launcher and menu code comes from this repo. No physical controller is required.
+
+```powershell
+Test-Path "$env:LOCALAPPDATA\SmashRL\eden.json"
+```
+
+If that returns True, close any existing Eden session yourself before starting. An agent should stop if Eden is busy. Build the recorder in the checkout and run one stock. If you use uv, substitute `uv venv --python 3.12 .venv` and `uv pip install --python .venv\Scripts\python.exe -r recorder/requirements.txt numpy` for the first two commands.
+
+```powershell
+py -3.12 -m venv .venv
+.\.venv\Scripts\python.exe -m pip install -r recorder/requirements.txt numpy
+.\.venv\Scripts\python.exe recorder/build.py --fetch
+.\.venv\Scripts\python.exe -m bot.eden --profile --check
+.\.venv\Scripts\python.exe -m bot.eden --profile
+```
+
+Look for Battlefield, two level 9 readings, Mario vs Bowser, the winner, P1 release and profile restoration. This mode closes its own Eden window. If Eden asks to confirm closing, accept the prompt for this test session. A setup check or simulated test alone does not count as a match.
+
+**First time here?** Follow [one-time setup](docs/setup.md#automatic-level-9-match-on-windows). You can register a dedicated test profile there or use a ready portable installation directly. For direct launch, set these paths in PowerShell after installing the recorder and bridge. This mode leaves Eden open.
 
 ```powershell
 $env:SMASH_EDEN = 'D:\Eden\eden.exe'
@@ -20,8 +38,6 @@ $env:SMASH_GAME = 'D:\Games\Ultimate.xci'
 python -m bot.eden --check
 python -m bot.eden
 ```
-
-If the agent already has both environment variables, skip the assignments. The first command checks the paths and idle state. The second opens Eden visibly, navigates to regular Battlefield, selects Mario and CPU Bowser, checks level 9 twice and plays one stock with the demo Counterplay model. Wait for the winner and P1 release message. Eden stays open. Keep this offline.
 
 **Manual fallback.** Open Eden and launch your copy of Ultimate. Use the emulator’s mapped keyboard or controller to navigate the menus. The Python bot takes over during the match. From the [configured PowerShell window](docs/setup.md):
 
