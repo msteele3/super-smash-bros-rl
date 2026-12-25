@@ -58,7 +58,7 @@ The [README](../README.md#retrain-counterplay-from-the-public-dataset) shows how
 - `--smoke` trains both tasks on one shard per split for one epoch with one seed. Use this to check installation, not to measure performance.
 - `--task attack --seeds 391 --epochs 2` runs a shorter experiment. The other task names are `world` and `both`.
 - `--data PATH` selects the dataset directory. Omit `--download` for local-only use. Use the same dataset revision as the trainer. The full run keeps one task in memory at a time. Try `--device cpu` if GPU memory is limited.
-- `training.json` records the dataset revision, device, row counts, development history and selected epochs. Output files use the numeric NPZ layout of the bundled predictors. They are components, so the imitation and PPO `--model` option cannot load them as standalone policies.
+- `training.json` records the dataset revision, device, row counts, development history and selected epochs. Output files use the numeric NPZ layout of the bundled predictors. Use [the complete directory with --predictors](../README.md#play-with-retrained-predictors). The imitation and PPO `--model` option cannot load them as standalone policies.
 
 The trainer uses 6,540 fit games and 790 development games. Leave the 567 test games and 293 transfer games untouched until final evaluation. Do not use the 50 reserved exhibitions as an independent benchmark because some share sessions with the other splits. Never include outcome metadata or future targets in the input. The public data does not include the human-opponent study or every auxiliary model's training examples.
 

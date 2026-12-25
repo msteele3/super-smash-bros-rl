@@ -107,6 +107,11 @@ def arguments():
     opponent.add_argument(
         "--model", type=Path, help="Use a checkpoint from train or imitate"
     )
+    opponent.add_argument(
+        "--predictors",
+        type=Path,
+        help="Full six-network train_predictors output directory",
+    )
     play.add_argument(
         "--record", type=Path, help="Save both players to a new JSONL file"
     )
@@ -173,8 +178,11 @@ def command():
     observe = None
     if a.command == "play" and not a.model and not a.heuristic:
         from .counterplay import Counterplay
+        from .counterplay.checkpoints import Predictors
 
-        agent = Counterplay(a.port, a.seed)
+        agent = Counterplay(
+            a.port, a.seed, Predictors(a.predictors) if a.predictors else None
+        )
         observe = agent.observe
     elif a.command != "record":
         import torch

@@ -144,6 +144,38 @@ python -m bot.train_predictors --download --device cpu --out local/predictors
 
 The [trainer](bot/train_predictors.py) exports individual prediction networks and leaves the bundled models unchanged. The NPZ files are components of Counterplay. They cannot be passed to the imitation and PPO `--model` option as a complete playable bot. For the compact states, split definitions and checkpoint format, see [training data](docs/data.md#public-counterplay-data).
 
+## Play with retrained predictors
+
+Use the output folder from a completed two-task run with three matching seeds. Keep `training.json` and the six NPZ files together. A smoke run is too small. Counterplay checks the files before starting, prints a fingerprint for the loaded weights and retains its other models and rules. Omit `--predictors` to play with the bundled version. The separate `--model` flag is for imitation and PPO.
+
+With the [saved Windows test profile](docs/setup.md#save-a-dedicated-test-profile-for-fresh-agents), launch one stock against a level 9 CPU. Adjust the folder if you trained elsewhere.
+
+```powershell
+$models = "local/gpu-full"
+python -m bot.eden --profile --predictors "$models" --opponent fox
+```
+
+For an already running game, use the usual bridge folder and start a fresh stock after the waiting message.
+
+```powershell
+python -m bot play --root "$root" --port 1 --predictors "$models"
+```
+
+### Compare against the bundled bot
+
+Use a fresh results directory. From a fresh clone first follow [the Windows setup above](#watch-mario-play-a-level-9-cpu), including the recorder build. Close Eden before running. Use the same Python environment for both commands.
+
+```powershell
+$env:OPENBLAS_NUM_THREADS = "1"
+$env:OMP_NUM_THREADS = "1"
+python -m bot.eden --profile --predictors "$models" --compare local/paired --check
+python -m bot.eden --profile --predictors "$models" --compare local/paired
+```
+
+The launcher plays 12 offline stocks on regular Battlefield. Each version plays Bowser, Fox, Kirby, Donkey Kong, Samus and Pikachu once. Those names correspond to `--opponent bowser`, `fox`, `kirby`, `donkey`, `samus` and `pikachu`. It alternates which bot plays first and uses the same Mario seed within each pair. The CPU and game timing can vary. If the two fingerprints match, the training reproduced the original predictors exactly. Treat any win difference in that case as match variation. Six pairs are a smoke test of the integration.
+
+Keep Eden visible and leave its controls alone. The launcher records the plan, starts and outcomes in the results directory. Each result includes the final stocks in P1/P2 order, peak damage, observed attack-button frames and the predictor fingerprint. The summary counts wins in complete pairs only. Create an empty `stop` file there to stop between games. After a stop or menu failure before a stock starts, close the test session, allow restoration, remove your stop file if present and repeat the same command to continue. A start without a verified result blocks automatic replay. Keep that partial run for review.
+
 ## Train a bot on your games
 
 The recording has both sides of the match. Since you were P2, use `--port 2` to train on your inputs. If you’re curious how it plays, put the bot on P1 and play against it.

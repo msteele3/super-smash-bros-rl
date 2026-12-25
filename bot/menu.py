@@ -271,21 +271,23 @@ class Menu:
             "Expected English Normal Battlefield picker and character select"
         )
 
-    def configure(self):
+    def configure(self, kind=15):
         im = self.read()
         score, (x, _) = locate(im, "mario-label", (10, 85, 115, 107))
         cpu, (cx, cy) = locate(im, "cpu-token", (35, 60, 820, 323))
         if score < 79 or cpu < 80 or min(abs(x - i) for i in (42, 74)) > 5:
             raise ValueError(f"Expected standard roster and CPU token ({score}, {cpu})")
-        bx = x + 64 * (2 if x < 58 else 3)
+        # The supported fighters use the same roster index and fighter ID.
+        row, col = divmod(kind, 13 if x < 58 else 12)
+        bx, by = x + 64 * col, 84 + 43 * row
         self.aim(x + 20, 103)
         self.pulse("A")
         sleep(0.25)
-        if abs(cx - bx) > 18 or abs(cy - 127) > 15:
+        if abs(cx - bx) > 18 or abs(cy - by) > 15:
             self.aim(cx + 20, cy + 19)
             self.pulse("A")
             sleep(0.15)
-            self.aim(bx + 20, 146)
+            self.aim(bx + 20, by + 19)
             self.pulse("A")
             sleep(0.3)
         for attempt in range(3):

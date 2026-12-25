@@ -7,10 +7,13 @@ from .policy import Agent
 
 
 class Counterplay:
-    def __init__(self, port, seed=None):
+    def __init__(self, port, seed=None, predictors=None):
         self.entry = port - 1
         self.seed = seed
         self.policy = Agent({"rhythm": True})
+        if predictors is not None:
+            self.policy.wnets = predictors.world
+            self.policy.anets = predictors.actions
 
     def reset(self):
         seed = self.seed if self.seed is not None else secrets.randbelow(2147483599) + 1

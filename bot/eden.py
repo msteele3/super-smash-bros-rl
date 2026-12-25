@@ -1,8 +1,9 @@
-"""Launch one offline Counterplay Mario vs level 9 Bowser stock on Windows."""
+"""Play one offline level 9 CPU or compare two Counterplay ensembles on Windows."""
 
 import argparse
 import json
 import os
+import shutil
 import subprocess
 import time
 from contextlib import closing, nullcontext
@@ -10,7 +11,9 @@ from pathlib import Path
 
 from . import eden_profile as profile
 from .__main__ import drive, save_frames
+from .comparison import OPPONENTS, Comparison, measured
 from .controller import Controller
+from .counterplay.checkpoints import Predictors
 from .journal import capture, current, match
 from .menu import Menu
 
@@ -44,21 +47,21 @@ def fresh(child, root, old):
     )
 
 
-def checked(rows, guard):
+def checked(rows, guard, opponent="bowser"):
     for i, row in enumerate(rows):
         if i % 30 == 0:
             guard()
         if not i:
             if list(row["stocks"]) != [1, 1] or [p["kind"] for p in row["players"]] != [
                 0,
-                15,
+                OPPONENTS[opponent],
             ]:
-                raise ValueError("Expected P1 Mario and P2 Bowser, one stock")
-            print("Playing Mario vs Bowser", flush=True)
+                raise ValueError(f"Expected P1 Mario and CPU {opponent}, one stock")
+            print(f"Playing Mario vs {opponent}", flush=True)
         yield row
 
 
-def play(child, root, old, record, seed):
+def play(child, root, old, record, job, predictors, comparison, verify):
     from .counterplay import Counterplay
     from .eden_window import MenuScreen
 
@@ -68,21 +71,33 @@ def play(child, root, old, record, seed):
         if child.poll() is not None or current(root) != path:
             raise RuntimeError("Eden session changed")
 
-    player = Counterplay(1, seed)
+    op = job["opponent"]
+    print("Game", job, flush=True)
+    player = Counterplay(1, job["seed"], predictors)
+    result = {"job": job, "sha256": predictors.sha, "level": 9}
     ctrl = Controller(root, 1, timeout=12)
     menu = Menu(MenuScreen(child.pid), ctrl, guard)
-    print("New recorder session found", flush=True)
+    print("Recorder session verified", flush=True)
     try:
         menu.reach_roster()
-        menu.configure()
+        menu.configure(OPPONENTS[op])
         with capture(root) as stream:
+            if comparison:
+                comparison.start(job)
             menu.pulse("PLUS")
-            rows = checked(match(stream, observe=player.observe), guard)
+            rows = measured(
+                checked(match(stream, observe=player.observe), guard, op), result
+            )
             with closing(save_frames(rows, record) if record else rows) as source:
                 drive(source, player, ctrl)
         print("P1 release acknowledged")
     finally:
         ctrl.release()
+    guard()
+    verify()
+    if comparison:
+        comparison.finish(result)
+    return path
 
 
 def ensure_idle():
@@ -105,6 +120,19 @@ def main():
     parser.add_argument("--record", type=Path)
     parser.add_argument("--seed", type=int, default=7)
     parser.add_argument(
+        "--predictors", type=Path, help="Full train_predictors output directory"
+    )
+    parser.add_argument(
+        "--opponent",
+        choices=tuple(OPPONENTS),
+        help="Single stock only (default bowser)",
+    )
+    parser.add_argument(
+        "--compare",
+        type=Path,
+        help="Directory for six paired matches against the bundled ensemble",
+    )
+    parser.add_argument(
         "--check", action="store_true", help="Check paths and idle state only"
     )
     group = parser.add_mutually_exclusive_group()
@@ -124,6 +152,10 @@ def main():
         help="Existing separate test storage for --save-profile",
     )
     a = parser.parse_args()
+    if a.compare and (not a.predictors or not a.profile or a.opponent or a.record):
+        parser.error(
+            "--compare requires --profile and --predictors, without --opponent or --record"
+        )
     if os.name != "nt":
         parser.error("Automated launch requires Windows")
     if a.profile:
@@ -178,6 +210,14 @@ def main():
         profile.save((exe, game, a.test_nand.resolve()))
         print("Dedicated paths saved locally. Use python -m bot.eden --profile")
         return
+    if a.compare and a.compare.resolve().is_relative_to(user.resolve()):
+        parser.error("Keep comparison results outside the portable profile")
+    chosen = Predictors(a.predictors)
+    models = {chosen.label: chosen}
+    if a.compare:
+        models["original"] = Predictors()
+        if models["original"].sha == chosen.sha:
+            print("Identical predictors. Measuring repeatability only.", flush=True)
     if a.check:
         print("Paths and idle state checked. No game launched.")
         return
@@ -201,6 +241,28 @@ def main():
             )
 
         before = snapshot()
+
+        def verify():
+            if snapshot() != before or any(root.glob("control_state_*.ok.json")):
+                raise RuntimeError("Unexpected P2 write or unacknowledged input")
+            print("P2 unchanged, no pending inputs", flush=True)
+
+        comparison = Comparison(a.compare, a.seed, models) if a.compare else None
+        jobs = (
+            comparison.pending
+            if comparison
+            else [
+                {
+                    "arm": chosen.label,
+                    "opponent": a.opponent or "bowser",
+                    "seed": a.seed,
+                    "index": 0,
+                }
+            ]
+        )
+        if not jobs:
+            print(json.dumps(comparison.summary()))
+            return
         with (
             profile.temporary(user, profile.plan(user, a.test_nand))
             if a.profile
@@ -209,10 +271,28 @@ def main():
             check(root)
             child = subprocess.Popen([str(exe), str(game)], cwd=exe.parent)
             try:
-                play(child, root, old, a.record, a.seed)
-                if snapshot() != before or any(root.glob("control_state_*.ok.json")):
-                    raise RuntimeError("Unexpected P2 write or unacknowledged input")
-                print("P2 unchanged, no pending inputs", flush=True)
+                session = None
+                for job in jobs:
+                    if comparison and (
+                        (comparison.out / "stop").exists()
+                        or shutil.disk_usage(root).free < 2**30
+                    ):
+                        print("Stopped between games", flush=True)
+                        break
+                    if session is not None and current(root) != session:
+                        raise RuntimeError("Eden session changed")
+                    session = play(
+                        child,
+                        root,
+                        old,
+                        a.record,
+                        job,
+                        models[job["arm"]],
+                        comparison,
+                        verify,
+                    )
+                if comparison:
+                    print(json.dumps(comparison.summary()), flush=True)
             finally:
                 if a.profile:
                     profile.close_owned(child)
